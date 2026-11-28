@@ -142,10 +142,12 @@
           S.pkt('pri', 'rep1', { via: 'r1', color: 'gr' });
           S.pkt('pri', 'rep2', { via: 'r2', color: 'gr', delay: 200 });
         },
-        S => {
-          S.add('pri', 'k-bad');
-          S.stamp('netp', 475, 150, '網路分區！', 'rd');
-          S.box('deg', 60, 445, 530, 110, { icon: 'warn', t: '切換期間：暫停寫入（或有限唯讀）', s: '教材策略優先保住一致性，避免兩端同時寫入造成信箱分歧', row: 1, k: 'warn' });
+        {
+          init: S => { S.box('deg', 60, 445, 530, 110, { icon: 'warn', t: '切換期間：暫停寫入（或有限唯讀）', s: '教材策略優先保住一致性，避免兩端同時寫入造成信箱分歧', row: 1, k: 'warn' }); },
+          cues: [
+            { on: '切換期間', do: S => { S.add('pri', 'k-bad'); S.stamp('netp', 475, 150, '網路分區！', 'rd'); S.glow('pri', 'glow-r'); }},
+            { on: '保住一致性', do: S => { S.unglow('pri'); S.glow('deg', 'glow-a'); }}
+          ]
         },
         S => {
           S.box('fen', 640, 445, 540, 110, { icon: 'lock', t: '舊主隔離（Fencing / 租約世代）', s: '必須撤銷舊主寫入資格並讓儲存層拒絕舊世代寫入，不能只看備援在線就直接升主！', row: 1, k: 'bad' });
@@ -470,3 +472,4 @@
     }
   });
 })();
+

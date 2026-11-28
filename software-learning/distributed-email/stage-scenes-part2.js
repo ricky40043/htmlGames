@@ -19,43 +19,63 @@
     /* ==================== 序章：這堂課要設計什麼？ ==================== */
     brief: {
       steps: [
-        S => {
-          S.box('w', 65, 195, 210, 95, { icon: 'user', t: '寄件者', s: '按下「寄送」附合約', row: 1, k: 'core' });
-          S.box('svc', 415, 185, 310, 115, { icon: 'cloud', t: '分散式郵件服務', s: '先耐久保存 → 立即回應成功', row: 1, k: 'vi' });
-          S.box('r', 895, 195, 290, 95, { icon: 'phone', t: '收件者／外站主機', s: '此時可能離線或暫時無回應', row: 1, k: 'warn' });
-          S.arrow('a1', 'w@r', 'svc@l', { label: '提交合約信', color: 'cy' });
-          S.arrow('a2', 'svc@r', 'r@l', { label: '非同步可靠交接', color: 'am', dash: 1 });
-          S.pkt('w', 'svc', { via: 'a1', color: 'cy', done: () => S.glow('svc', 'glow') });
-          S.stamp('off', 1020, 130, '暫時離線', 'am');
+        {
+          init: S => {
+            S.box('w', 65, 195, 210, 95, { icon: 'user', t: '寄件者', s: '撰寫附合約的信', row: 1, k: 'core' });
+            S.glow('w', 'glow');
+          },
+          cues: [
+            { on: '按下寄送', do: S => {
+              S.unglow('w');
+              S.box('svc', 415, 185, 310, 115, { icon: 'cloud', t: '分散式郵件服務', s: '先耐久保存 → 立即回應成功', row: 1, k: 'vi' });
+              S.arrow('a1', 'w@r', 'svc@l', { label: '提交合約信', color: 'cy' });
+              S.pkt('w', 'svc', { via: 'a1', color: 'cy', done: () => S.glow('svc', 'glow') });
+            }},
+            { on: '可是收件方可能離線', do: S => {
+              S.unglow('svc');
+              S.box('r', 895, 195, 290, 95, { icon: 'phone', t: '收件者／外站主機', s: '收件方離線或主機暫無法接手', row: 1, k: 'warn' });
+              S.stamp('off', 1020, 130, '暫時離線', 'am');
+              S.glow('r', 'glow-a');
+            }},
+            { on: '安全送到下一站', do: S => {
+              S.unglow('r');
+              S.arrow('a2', 'svc@r', 'r@l', { label: '非同步可靠交接', color: 'gr', dash: 1 });
+              S.pkt('svc', 'r', { via: 'a2', color: 'gr', done: () => S.glow('svc', 'glow-g') });
+            }}
+          ]
+        },
+        {
+          init: S => {
+            S.unglow(['w', 'svc', 'r']);
+            S.hide('off');
+            S.table('t_p', 120, 355, {
+              title: '圖 8.1｜書中引述的大型郵件供應商歷史規模', w: 1040, size: 15,
+              cols: ['郵件服務', '核心場景', '書中歷史參考規模'],
+              rows: [
+                ['Gmail', '十億級 Webmail、多裝置同步、全文搜尋', '逾 18 億活躍使用者（2020 年例）'],
+                ['Outlook.com', '企業與個人信箱、ActiveSync 同步', '逾 4 億活躍使用者'],
+                ['Yahoo Mail', '大型雲端郵件服務', '圖 8.1 第三個代表範例']
+              ]
+            });
+          },
+          cues: [
+            { on: 'Gmail', do: S => S.rowcls('t_p', 0, 'hl', true) },
+            { on: 'Outlook', do: S => S.rowcls('t_p', 1, 'hl', true) },
+            { on: 'Yahoo', do: S => S.rowcls('t_p', 2, 'hl', true) },
+            { on: '容量計算', do: S => S.rowcls('t_p', [0, 1, 2], 'ok', true) }
+          ]
+        },
+        {
+          init: S => { S.hide('t_p'); },
+          cues: [
+            { on: '需求與規模', do: S => { S.box('st0', 65, 375, 265, 112, { t: '① 釐清需求與估算', s: '10 億帳號、10 萬 QPS、PB 級容量', k: 'svc' }); S.glow('st0', 'glow'); }},
+            { on: '高階設計', do: S => { S.unglow('st0'); S.box('st1', 360, 375, 265, 112, { t: '② 高階設計', s: '協定、API、寄件／收件資料流', k: 'svc' }); S.arrow('sa1', 'st0@r', 'st1@l', { color: 'cy' }); S.pkt('st0', 'st1', { via: 'sa1', color: 'cy', done: () => S.glow('st1', 'glow') }); }},
+            { on: '資料模型', do: S => { S.unglow('st1'); S.box('st2', 655, 375, 265, 112, { t: '③ 深入設計', s: '資料模型、送達率、搜尋、跨區', k: 'core' }); S.arrow('sa2', 'st1@r', 'st2@l', { color: 'cy' }); S.pkt('st1', 'st2', { via: 'sa2', color: 'cy', done: () => S.glow('st2', 'glow') }); }},
+            { on: '取捨整理', do: S => { S.unglow('st2'); S.box('st3', 950, 375, 265, 112, { t: '④ 總結與演練', s: '故障案例、法規安全、附件去重', k: 'ok' }); S.arrow('sa3', 'st2@r', 'st3@l', { color: 'gr' }); S.pkt('st2', 'st3', { via: 'sa3', color: 'gr', done: () => S.glow('st3', 'glow-g') }); }}
+          ]
         },
         S => {
-          S.unglow('svc');
-          S.table('t_p', 120, 355, {
-            title: '圖 8.1｜書中引述的大型郵件供應商歷史規模', w: 1040, size: 15,
-            cols: ['郵件服務', '核心場景', '書中歷史參考規模'],
-            rows: [
-              ['Gmail', '十億級 Webmail、多裝置同步、全文搜尋', '逾 18 億活躍使用者（2020 年例）'],
-              ['Outlook.com', '企業與個人信箱、ActiveSync 同步', '逾 4 億活躍使用者'],
-              ['Yahoo Mail', '大型雲端郵件服務', '圖 8.1 第三個代表範例']
-            ]
-          });
-          S.rowcls('t_p', [0, 1, 2], 'hl');
-        },
-        S => {
-          S.hide('t_p'); S.hide('off');
-          const steps = [
-            ['① 釐清需求與估算', '10 億帳號、10 萬 QPS、PB 級容量'],
-            ['② 高階設計', '協定、API、寄件／收件資料流'],
-            ['③ 深入設計', '資料模型、送達率、搜尋、跨區'],
-            ['④ 總結與演練', '故障案例、法規安全、附件去重']
-          ];
-          steps.forEach(([t, s], i) => {
-            S.box('st' + i, 65 + i * 295, 375, 265, 112, { t, s, k: i === 2 ? 'core' : 'svc' });
-            if (i > 0) S.arrow('sa' + i, 'st' + (i - 1) + '@r', 'st' + i + '@l', { color: 'cy' });
-          });
-          S.pkt('st0', 'st1', { via: 'sa1', color: 'cy', done: () => S.pkt('st1', 'st2', { via: 'sa2', color: 'cy', done: () => S.pkt('st2', 'st3', { via: 'sa3', color: 'cy' }) }) });
-        },
-        S => {
+          S.unglow(['st0', 'st1', 'st2', 'st3']);
           banner(S, 'bn', 65, 535, 1150, '🎯 課程包含 <b>5 個互動實驗 ＋ 12 題期末考 ＋ 沙盒 ＋ 值班模擬</b>，用同一封信走完所有故障與取捨！', 'ok');
         }
       ]
@@ -334,3 +354,4 @@
     }
   });
 })();
+

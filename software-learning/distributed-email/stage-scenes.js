@@ -214,19 +214,34 @@ example.net  MX  40  mx5.example.net.`, { title: '圖 8.2｜DNS MX 查詢結果�
           S.arrow('a_m1', 'dns@r', 'mx1@l', { label: '① 先連偏好值 5', color: 'gr' });
           S.pkt('dns', 'mx1', { via: 'a_m1', color: 'gr' });
         },
-        S => {
-          S.add('mx1', 'k-bad');
-          S.stamp('st1', 935, 145, '連線失敗 ✗', 'rd');
-          S.lines('cmd', [4], 'hl');
-          S.arrow('a_m2', 'dns@r', 'mx2@l', { label: '② 自動改試偏好值 10', color: 'am' });
-          S.pkt('dns', 'mx2', { via: 'a_m2', color: 'am', done: () => S.glow('mx2', 'glow-g') });
+        {
+          init: S => { S.glow('mx1', 'glow'); },
+          cues: [
+            { on: '無法連線', do: S => {
+              S.unglow('mx1');
+              S.add('mx1', 'k-bad');
+              S.stamp('st1', 935, 145, '連線失敗 ✗', 'rd');
+              S.glow('mx1', 'glow-r');
+            }},
+            { on: '第二台', do: S => {
+              S.unglow('mx1');
+              S.lines('cmd', [4], 'hl');
+              S.arrow('a_m2', 'dns@r', 'mx2@l', { label: '② 自動改試偏好值 10', color: 'am' });
+              S.pkt('dns', 'mx2', { via: 'a_m2', color: 'am', done: () => S.glow('mx2', 'glow-g') });
+            }}
+          ]
         },
-        S => {
-          S.add('mx2', 'k-bad');
-          S.add('mx3', 'k-bad');
-          queueBox(S, 'rq', 660, 440, 520, 68, '耐久重試佇列（指數退避）', 'warn');
-          S.arrow('a_rq', 'mx3@b', 'rq@t', { label: '全部暫時不可達 → 排程重試', color: 'am' });
-          S.pkt('mx3', 'rq', { via: 'a_rq', color: 'am' });
+        {
+          init: S => { S.unglow('mx2'); },
+          cues: [
+            { on: '連不上', do: S => { S.add('mx2', 'k-bad'); S.add('mx3', 'k-bad'); S.glow(['mx2', 'mx3'], 'glow-r'); }},
+            { on: '耐久佇列', do: S => {
+              S.unglow(['mx2', 'mx3']);
+              queueBox(S, 'rq', 660, 440, 520, 68, '耐久重試佇列（指數退避）', 'warn');
+              S.arrow('a_rq', 'mx3@b', 'rq@t', { label: '全部暫時不可達 → 排程重試', color: 'am' });
+              S.pkt('mx3', 'rq', { via: 'a_rq', color: 'am', done: () => S.glow('rq', 'glow-a') });
+            }}
+          ]
         },
         S => {
           banner(S, 'bn', 60, 555, 1140, '⚠️ 區分「網路暫時連不上（換下一個 MX / 重試）」與「對方明確回覆 550 地址不存在（永久失敗，不要重試）」。', 'warn');
@@ -339,23 +354,33 @@ JVBERi0xLjQK...
           S.arrow('e_u1m', 'd_u1@b:0.35', 'd_m1@l', { elbow: 'vh', color: 'cy', noHead: 1 });
           S.arrow('e_u2m', 'd_u2@b:0.35', 'd_m2@l', { elbow: 'vh', color: 'gy', noHead: 1 });
         },
-        S => {
-          S.el('d1_cur', 710, 225, 145, 40, '📁 cur（已處理）', 'em-dir gr');
-          S.el('d1_new', 710, 277, 145, 40, '📁 new（新信）', 'em-dir hi');
-          S.el('d1_tmp', 710, 329, 145, 40, '📁 tmp（暫存）', 'em-dir am');
+        {
+          init: S => {
+            S.el('d1_cur', 710, 225, 145, 40, '📁 cur（已處理）', 'em-dir');
+            S.el('d1_new', 710, 277, 145, 40, '📁 new（新信）', 'em-dir');
+            S.el('d1_tmp', 710, 329, 145, 40, '📁 tmp（暫存）', 'em-dir');
 
-          S.el('d2_cur', 710, 425, 110, 38, '📁 cur', 'em-dir');
-          S.el('d2_new', 710, 475, 110, 38, '📁 new', 'em-dir');
-          S.el('d2_tmp', 710, 525, 110, 38, '📁 tmp', 'em-dir');
+            S.el('d2_cur', 710, 425, 110, 38, '📁 cur', 'em-dir');
+            S.el('d2_new', 710, 475, 110, 38, '📁 new', 'em-dir');
+            S.el('d2_tmp', 710, 525, 110, 38, '📁 tmp', 'em-dir');
 
-          ['d1_cur', 'd1_new', 'd1_tmp'].forEach((id, i) => S.arrow('e1_' + i, 'd_m1@b:0.35', id + '@l', { elbow: 'vh', color: 'cy', noHead: 1 }));
-          ['d2_cur', 'd2_new', 'd2_tmp'].forEach((id, i) => S.arrow('e2_' + i, 'd_m2@b:0.35', id + '@l', { elbow: 'vh', color: 'gy', noHead: 1 }));
-
-          // 右側演繹 tmp → new → cur 檔案搬移
-          S.box('mv', 910, 225, 310, 144, { icon: 'msg', t: '單封郵件生命週期', s: '1. 先寫入 <b>tmp</b>（避免讀到半成品）<br>2. 寫完搬進 <b>new</b><br>3. 客戶端讀取後移至 <b>cur</b>', k: 'core' });
-          S.arrow('a_tn', 'd1_tmp@r', 'd1_new@r', { curve: 26, color: 'am' });
-          S.arrow('a_nc', 'd1_new@r', 'd1_cur@r', { curve: 26, color: 'gr' });
-          S.pkt('d1_tmp', 'd1_new', { via: 'a_tn', color: 'am', done: () => S.pkt('d1_new', 'd1_cur', { via: 'a_nc', color: 'gr' }) });
+            ['d1_cur', 'd1_new', 'd1_tmp'].forEach((id, i) => S.arrow('e1_' + i, 'd_m1@b:0.35', id + '@l', { elbow: 'vh', color: 'cy', noHead: 1 }));
+            ['d2_cur', 'd2_new', 'd2_tmp'].forEach((id, i) => S.arrow('e2_' + i, 'd_m2@b:0.35', id + '@l', { elbow: 'vh', color: 'gy', noHead: 1 }));
+            S.box('mv', 910, 225, 310, 144, { icon: 'msg', t: '單封郵件生命週期', s: '1. 先寫入 <b>tmp</b>（避免讀到半成品）<br>2. 寫完搬進 <b>new</b><br>3. 客戶端讀取後移至 <b>cur</b>', k: 'core' });
+          },
+          cues: [
+            { on: 'tmp', do: S => { S.add('d1_tmp', 'am'); S.glow('d1_tmp', 'glow-a'); }},
+            { on: 'new', do: S => {
+              S.unglow('d1_tmp'); S.add('d1_new', 'hi');
+              S.arrow('a_tn', 'd1_tmp@r', 'd1_new@r', { curve: 26, color: 'am' });
+              S.pkt('d1_tmp', 'd1_new', { via: 'a_tn', color: 'am', done: () => S.glow('d1_new', 'glow') });
+            }},
+            { on: 'cur', do: S => {
+              S.unglow('d1_new'); S.add('d1_cur', 'gr');
+              S.arrow('a_nc', 'd1_new@r', 'd1_cur@r', { curve: 26, color: 'gr' });
+              S.pkt('d1_new', 'd1_cur', { via: 'a_nc', color: 'gr', done: () => S.glow('d1_cur', 'glow-g') });
+            }}
+          ]
         },
         S => {
           S.box('lim', 910, 400, 310, 165, { icon: 'warn', t: '單機 Maildir 極限', s: '• 數十億小檔案 → 磁碟 I/O 瓶頸<br>• 檢索與備份極度困難<br>• 單機磁碟損毀即掉信（無高可用）', k: 'bad' });
@@ -374,16 +399,22 @@ JVBERi0xLjQK...
     /* ==================== 第 4 章：圖 8.5 高階設計（100% 照原書三層結構） ==================== */
     overview: {
       steps: [
-        S => {
-          // 頂層 Webmail + 中層雙伺服器
-          S.box('webmail', 500, 118, 280, 74, { icon: 'cloud', t: 'Webmail', s: '瀏覽器客戶端（Edge / Chrome / Safari）', row: 1, k: 'core' });
-          S.box('web_srv', 310, 268, 240, 74, { icon: 'server', t: 'Web 伺服器', s: '請求／回應（API）', row: 1, k: 'svc' });
-          S.box('rt_srv', 730, 268, 240, 74, { icon: 'coord', t: '即時伺服器', s: '有狀態長連線推送', row: 1, k: 'vi' });
-
-          S.arrow('a_https', 'webmail@b:0.32', 'web_srv@t', { label: 'https', color: 'cy' });
-          S.arrow('a_ws', 'webmail@b:0.68', 'rt_srv@t', { label: 'WebSocket', color: 'vi' });
-          S.pkt('webmail', 'web_srv', { via: 'a_https', color: 'cy' });
-          S.pkt('webmail', 'rt_srv', { via: 'a_ws', color: 'vi', delay: 250 });
+        {
+          init: S => { S.box('webmail', 500, 118, 280, 74, { icon: 'cloud', t: 'Webmail', s: '瀏覽器客戶端（Edge / Chrome / Safari）', row: 1, k: 'core' }); S.glow('webmail', 'glow'); },
+          cues: [
+            { on: 'Web 伺服器', do: S => {
+              S.unglow('webmail');
+              S.box('web_srv', 310, 268, 240, 74, { icon: 'server', t: 'Web 伺服器', s: '請求／回應（API）', row: 1, k: 'svc' });
+              S.arrow('a_https', 'webmail@b:0.32', 'web_srv@t', { label: 'https', color: 'cy' });
+              S.pkt('webmail', 'web_srv', { via: 'a_https', color: 'cy', done: () => S.glow('web_srv', 'glow') });
+            }},
+            { on: '即時伺服器', do: S => {
+              S.unglow('web_srv');
+              S.box('rt_srv', 730, 268, 240, 74, { icon: 'coord', t: '即時伺服器', s: '有狀態長連線推送', row: 1, k: 'vi' });
+              S.arrow('a_ws', 'webmail@b:0.68', 'rt_srv@t', { label: 'WebSocket', color: 'vi' });
+              S.pkt('webmail', 'rt_srv', { via: 'a_ws', color: 'vi', done: () => S.glow('rt_srv', 'glow') });
+            }}
+          ]
         },
         S => {
           // 下方完整儲存層（照原書圖 8.5 順序：詮釋資料、附件儲存系統、分散式快取、搜尋儲存系統）
@@ -403,10 +434,13 @@ JVBERi0xLjQK...
           S.glow(['st_meta', 'st_att'], 'glow');
           banner(S, 'bn', 140, 598, 1000, '📦 <b>資料分離</b>：郵件資料庫只存詮釋資料與正文；大附件存在物件儲存（S3），列表頁不必搬運大檔。');
         },
-        S => {
-          S.unglow(['st_meta', 'st_att']);
-          S.glow(['st_cache', 'st_search'], 'glow-a');
-          S.set('bn', '⚡ <b>衍生資料</b>：快取加速近期郵件，搜尋儲存用反向索引查關鍵字；兩者都必須能由主資料重建。');
+        {
+          init: S => { S.unglow(['st_meta', 'st_att']); },
+          cues: [
+            { on: '分散式快取', do: S => { S.glow('st_cache', 'glow-a'); }},
+            { on: '搜尋儲存', do: S => { S.unglow('st_cache'); S.glow('st_search', 'glow'); }},
+            { on: '重建', do: S => { S.glow(['st_cache', 'st_search'], 'glow-a'); S.set('bn', '⚡ <b>衍生資料</b>：快取加速近期郵件，搜尋儲存用反向索引查關鍵字；兩者都必須能由主資料重建。'); }}
+          ]
         },
         S => {
           S.unglow(['st_cache', 'st_search']);
@@ -420,42 +454,67 @@ JVBERi0xLjQK...
     /* ==================== 第 5 章：圖 8.6 郵件發送流程（100% 照原書編號 ①~⑦） ==================== */
     'send-flow': {
       steps: [
-        S => {
-          S.box('wm', 50, 110, 185, 62, { icon: 'cloud', t: 'Webmail', s: '按下發送', row: 1, k: 'core' });
-          S.box('lb', 50, 212, 185, 60, { icon: 'gate', t: '負載平衡器', s: '限流與導流', row: 1, k: 'svc' });
-          S.box('ws', 50, 316, 185, 66, { icon: 'server', t: 'Web 伺服器', s: '基本驗證', row: 1, k: 'vi' });
-
-          S.arrow('e1', 'wm@b', 'lb@t', { label: '① HTTPS', color: 'cy' });
-          S.arrow('e2', 'lb@b', 'ws@t', { label: '②', color: 'cy' });
-          S.pkt('wm', 'lb', { via: 'e1', color: 'cy', done: () => S.pkt('lb', 'ws', { via: 'e2', color: 'cy' }) });
+        {
+          init: S => { S.box('wm', 50, 110, 185, 62, { icon: 'cloud', t: 'Webmail', s: '按下發送', row: 1, k: 'core' }); S.glow('wm', 'glow'); },
+          cues: [
+            { on: '負載平衡器', do: S => {
+              S.unglow('wm');
+              S.box('lb', 50, 212, 185, 60, { icon: 'gate', t: '負載平衡器', s: '限流與導流', row: 1, k: 'svc' });
+              S.arrow('e1', 'wm@b', 'lb@t', { label: '① HTTPS', color: 'cy' });
+              S.pkt('wm', 'lb', { via: 'e1', color: 'cy', done: () => S.glow('lb', 'glow') });
+            }},
+            { on: 'Web 伺服器', do: S => {
+              S.unglow('lb');
+              S.box('ws', 50, 316, 185, 66, { icon: 'server', t: 'Web 伺服器', s: '基本驗證', row: 1, k: 'vi' });
+              S.arrow('e2', 'lb@b', 'ws@t', { label: '②', color: 'cy' });
+              S.pkt('lb', 'ws', { via: 'e2', color: 'cy', done: () => S.glow('ws', 'glow') });
+            }}
+          ]
         },
-        S => {
-          queueBox(S, 'q_err', 370, 232, 230, 54, '錯誤佇列', 'bad');
-          S.arrow('e4b', 'ws@r:0.28', 'q_err@l', { label: '④b 驗證失敗', color: 'rd' });
-          S.pkt('ws', 'q_err', { via: 'e4b', color: 'rd', done: () => S.glow('q_err', 'glow-r') });
-
-          drawStorageLayer(S, 50, 470, 880, 145, 's6');
-          S.arrow('e3', 'ws@b', 's6_grp@t:0.3', { label: '③ 同域直寫 / 查資料', color: 'cy' });
+        {
+          init: S => { S.unglow('ws'); drawStorageLayer(S, 50, 470, 880, 145, 's6'); S.arrow('e3', 'ws@b', 's6_grp@t:0.3', { label: '③ 同域直寫 / 查資料', color: 'cy' }); },
+          cues: [
+            { on: '錯誤佇列', do: S => {
+              queueBox(S, 'q_err', 370, 232, 230, 54, '錯誤佇列', 'bad');
+              S.arrow('e4b', 'ws@r:0.28', 'q_err@l', { label: '④b 驗證失敗', color: 'rd' });
+              S.pkt('ws', 'q_err', { via: 'e4b', color: 'rd', done: () => S.glow('q_err', 'glow-r') });
+            }}
+          ]
         },
-        S => {
-          S.unglow('q_err');
-          queueBox(S, 'q_out', 370, 322, 230, 54, '傳出佇列', '');
-          grp(S, 'g_wrk', 710, 110, 250, 286, 'SMTP 傳出工作程序', 'core');
-          S.box('w_spam', 735, 134, 200, 48, { icon: 'vpn', t: '檢查垃圾郵件', row: 1, k: 'warn' });
-          S.box('w_vir', 735, 194, 200, 48, { icon: 'lock', t: '檢查病毒', row: 1, k: 'warn' });
-          S.box('w_ret', 735, 254, 200, 48, { icon: 'clock', t: '重試（退避）', row: 1, k: 'svc' });
-          S.box('w_smtp', 735, 322, 200, 56, { icon: 'server', t: 'SMTP 傳出', row: 1, k: 'vi' });
-
-          S.arrow('e4a', 'ws@r:0.65', 'q_out@l', { label: '④a 通過驗證', color: 'cy' });
-          S.arrow('e5', 'q_out@r', 'w_smtp@l', { label: '⑤ 拉取工作', color: 'cy' });
-          S.pkt('ws', 'q_out', { via: 'e4a', color: 'cy', done: () => S.pkt('q_out', 'w_smtp', { via: 'e5', color: 'cy' }) });
+        {
+          init: S => { S.unglow('q_err'); },
+          cues: [
+            { on: '傳出佇列', do: S => {
+              queueBox(S, 'q_out', 370, 322, 230, 54, '傳出佇列', '');
+              S.arrow('e4a', 'ws@r:0.65', 'q_out@l', { label: '④a 通過驗證', color: 'cy' });
+              S.pkt('ws', 'q_out', { via: 'e4a', color: 'cy', done: () => S.glow('q_out', 'glow') });
+            }},
+            { on: 'SMTP Worker', do: S => {
+              S.unglow('q_out');
+              grp(S, 'g_wrk', 710, 110, 250, 286, 'SMTP 傳出工作程序', 'core');
+              S.box('w_spam', 735, 134, 200, 48, { icon: 'vpn', t: '檢查垃圾郵件', row: 1, k: 'warn' });
+              S.box('w_vir', 735, 194, 200, 48, { icon: 'lock', t: '檢查病毒', row: 1, k: 'warn' });
+              S.box('w_ret', 735, 254, 200, 48, { icon: 'clock', t: '重試（退避）', row: 1, k: 'svc' });
+              S.box('w_smtp', 735, 322, 200, 56, { icon: 'server', t: 'SMTP 傳出', row: 1, k: 'vi' });
+              S.arrow('e5', 'q_out@r', 'w_smtp@l', { label: '⑤ 拉取工作', color: 'cy' });
+              S.pkt('q_out', 'w_smtp', { via: 'e5', color: 'cy', done: () => S.glow('g_wrk', 'glow') });
+            }}
+          ]
         },
-        S => {
-          S.box('inet', 1055, 315, 175, 70, { icon: 'cloud', t: '網際網路', s: '收件方 SMTP', row: 1, k: 'ok' });
-          S.arrow('e6', 'w_smtp@b', 's6_grp@t:0.78', { label: '⑥ 寫入 Sent', color: 'gr' });
-          S.arrow('e7', 'w_smtp@r', 'inet@l', { label: '⑦ 對外投遞', color: 'gr' });
-          S.pkt('w_smtp', 's6_grp', { via: 'e6', color: 'gr' });
-          S.pkt('w_smtp', 'inet', { via: 'e7', color: 'gr', delay: 250 });
+        {
+          init: S => { S.unglow('g_wrk'); },
+          cues: [
+            { on: '已寄件', do: S => {
+              S.arrow('e6', 'w_smtp@b', 's6_grp@t:0.78', { label: '⑥ 寫入 Sent', color: 'gr' });
+              S.pkt('w_smtp', 's6_grp', { via: 'e6', color: 'gr', done: () => S.glow('s6_meta', 'glow-g') });
+            }},
+            { on: '外部 SMTP', do: S => {
+              S.unglow('s6_meta');
+              S.box('inet', 1055, 315, 175, 70, { icon: 'cloud', t: '網際網路', s: '收件方 SMTP', row: 1, k: 'ok' });
+              S.arrow('e7', 'w_smtp@r', 'inet@l', { label: '⑦ 對外投遞', color: 'gr' });
+              S.pkt('w_smtp', 'inet', { via: 'e7', color: 'gr', done: () => S.glow('inet', 'glow-g') });
+            }}
+          ]
         },
         S => {
           S.glow(['q_out', 'g_wrk'], 'glow');
@@ -614,17 +673,19 @@ JVBERi0xLjQK...
           S.rowcls('tb_un', 0, 'hl');
           S.rowcls('tb_rd', 0, 'ok');
         },
-        S => {
-          // 動態演繹「標為已讀」：從 unread 移除 → 寫入 read
-          S.rowcls('tb_un', 0, 'bad', true);
-          S.arrow('mv_rd', 'tb_un@r', 'tb_rd@l', { label: '標為已讀：刪 unread → 寫 read', color: 'gr' });
-          S.pkt('tb_un', 'tb_rd', {
-            via: 'mv_rd', color: 'gr',
-            done: () => {
-              S.addRow('tb_rd', ['#902', 'alice@ex', '合約急件']);
-              S.rowcls('tb_rd', 1, 'ok');
-            }
-          });
+        {
+          init: S => { S.unglow(['tb_un', 'tb_rd']); },
+          cues: [
+            { on: '從未讀表移除', do: S => { S.rowcls('tb_un', 0, 'bad', true); S.glow('tb_un', 'glow-r'); }},
+            { on: '放進已讀表', do: S => {
+              S.unglow('tb_un');
+              S.arrow('mv_rd', 'tb_un@r', 'tb_rd@l', { label: '標為已讀：刪 unread → 寫 read', color: 'gr' });
+              S.pkt('tb_un', 'tb_rd', {
+                via: 'mv_rd', color: 'gr',
+                done: () => { S.addRow('tb_rd', ['#902', 'alice@ex', '合約急件']); S.rowcls('tb_rd', 1, 'ok'); S.glow('tb_rd', 'glow-g'); }
+              });
+            }}
+          ]
         },
         S => {
           banner(S, 'bn', 70, 565, 1150, '⚖️ 去正規化取捨：用<b>額外寫入成本</b>換取極速讀取；搭配版本號與可重放事件，故障後可由主資料重建投影。', 'ok');
@@ -865,28 +926,38 @@ JVBERi0xLjQK...
           S.arrow('rep1', 'us1_d@b', 'eu1_d@t', { label: '副本複製', color: 'cy', both: 1 });
           S.pkt('us1_d', 'eu1_d', { via: 'rep1', color: 'cy' });
         },
-        S => {
-          // 下半：故障分支（照原書圖 8.12 下半：美國連線打紅 X，改連歐洲資料中心）
-          grp(S, 'fl_wrap', 60, 366, 1160, 238, '② 網路分區／區域故障：切換至歐洲資料中心', 'bad');
-          S.box('u_fl', 95, 456, 195, 68, { icon: 'user', t: '來自美國的使用者', row: 1, k: 'user' });
-
-          grp(S, 'us2', 420, 386, 760, 92, '美國資料中心（故障／分區）', 'bad');
-          S.box('us2_s', 475, 404, 220, 58, { icon: 'server', t: '伺服器', row: 1, k: 'bad' });
-          S.box('us2_d', 865, 404, 220, 58, { icon: 'db', t: '資料庫', row: 1, k: 'bad' });
-
-          grp(S, 'eu2', 420, 498, 760, 92, '歐洲資料中心（接手服務）', 'core');
-          S.box('eu2_s', 475, 516, 220, 58, { icon: 'server', t: '伺服器', row: 1, k: 'ok' });
-          S.box('eu2_d', 865, 516, 220, 58, { icon: 'db', t: '資料庫', row: 1, k: 'ok' });
-
-          S.arrow('u2_bad', 'u_fl@r:0.35', 'us2_s@l', { label: '✕ 中斷', color: 'rd', dash: 1 });
-          S.arrow('u2_ok', 'u_fl@r:0.65', 'eu2_s@l', { label: '改導向歐洲', color: 'am' });
-          S.arrow('e2_d', 'eu2_s@r', 'eu2_d@l', { color: 'gr' });
-          S.arrow('rep2', 'us2_d@b', 'eu2_d@t', { label: '副本複製', color: 'gy', dash: 1, both: 1 });
-          S.pkt('u_fl', 'eu2_s', { via: 'u2_ok', color: 'am', done: () => S.pkt('eu2_s', 'eu2_d', { via: 'e2_d', color: 'gr' }) });
+        {
+          init: S => {
+            grp(S, 'fl_wrap', 60, 366, 1160, 238, '② 網路分區／區域故障：切換至歐洲資料中心', 'warn');
+            S.box('u_fl', 95, 456, 195, 68, { icon: 'user', t: '來自美國的使用者', row: 1, k: 'user' });
+            grp(S, 'us2', 420, 386, 760, 92, '美國資料中心', 'core');
+            S.box('us2_s', 475, 404, 220, 58, { icon: 'server', t: '伺服器', row: 1, k: 'svc' });
+            S.box('us2_d', 865, 404, 220, 58, { icon: 'db', t: '資料庫', row: 1, k: 'db' });
+            grp(S, 'eu2', 420, 498, 760, 92, '歐洲資料中心', '');
+            S.box('eu2_s', 475, 516, 220, 58, { icon: 'server', t: '伺服器', row: 1, k: 'svc' });
+            S.box('eu2_d', 865, 516, 220, 58, { icon: 'db', t: '資料庫', row: 1, k: 'db' });
+            S.arrow('rep2', 'us2_d@b', 'eu2_d@t', { label: '副本複製', color: 'gy', dash: 1, both: 1 });
+          },
+          cues: [
+            { on: '無法服務', do: S => {
+              S.add('us2', 'bad'); S.add('us2_s', 'k-bad'); S.add('us2_d', 'k-bad');
+              S.arrow('u2_bad', 'u_fl@r:0.35', 'us2_s@l', { label: '✕ 中斷', color: 'rd', dash: 1 });
+              S.glow('us2', 'glow-r');
+            }},
+            { on: '另一個資料中心', do: S => {
+              S.unglow('us2'); S.add('eu2', 'core'); S.add('eu2_s', 'k-ok'); S.add('eu2_d', 'k-ok');
+              S.arrow('u2_ok', 'u_fl@r:0.65', 'eu2_s@l', { label: '改導向歐洲', color: 'am' });
+              S.arrow('e2_d', 'eu2_s@r', 'eu2_d@l', { color: 'gr' });
+              S.pkt('u_fl', 'eu2_s', { via: 'u2_ok', color: 'am', done: () => S.pkt('eu2_s', 'eu2_d', { via: 'e2_d', color: 'gr', done: () => S.glow('eu2', 'glow-g') }) });
+            }}
+          ]
         },
-        S => {
-          S.glow('eu2', 'glow-a');
-          S.stamp('fence', 1020, 398, '撤銷舊主寫入資格', 'rd');
+        {
+          init: S => { S.unglow('eu2'); },
+          cues: [
+            { on: '撤銷', do: S => { S.stamp('fence', 1020, 398, '撤銷舊主寫入資格', 'rd'); S.glow('us2_d', 'glow-r'); }},
+            { on: '接收寫入', do: S => { S.unglow('us2_d'); S.glow('eu2_d', 'glow-g'); }}
+          ]
         },
         S => {
           S.unglow('eu2');
@@ -896,3 +967,4 @@ JVBERi0xLjQK...
     }
   };
 })();
+

@@ -58,6 +58,8 @@ function saveEmailProgress(update) {
     let previousScene;
     let previousIndex = -1;
     let currentPath;
+    let firedCues = new Set();
+    let lastAutoGlow = null;
     let wordClips = [];
     let oldWord = -1;
     let oldClause = -1;
@@ -218,13 +220,88 @@ function saveEmailProgress(update) {
     function customSceneFor(entry) {
         return window.EMAIL_CUSTOM_SCENES?.[entry?.id] || null;
     }
+    function runStepEntry(stepDef, instantMode) {
+        if (!stepDef) return;
+        const fn = typeof stepDef === 'function' ? stepDef : stepDef.init;
+        if (fn) {
+            try { fn(S); } catch (e) { console.error('custom scene error', e); }
+        }
+        // 重放前置步驟時（instantMode），把該步驟的所有 cues 也一併執行到終點狀態
+        if (instantMode && stepDef && Array.isArray(stepDef.cues)) {
+            stepDef.cues.forEach(c => {
+                try { c.do(S); } catch (e) { console.error('custom cue error', e); }
+            });
+        }
+    }
+    function resolveCuePos(cue, say) {
+        if (typeof cue.at === 'number') return cue.at;
+        if (typeof cue.on === 'string' && say) {
+            const idx = say.indexOf(cue.on);
+            if (idx >= 0) return idx / Math.max(1, say.length);
+        }
+        return 0;
+    }
+    function syncCustomCues(step, position, word) {
+        const custom = customSceneFor(step.entry);
+        if (!custom) return;
+        const stepDef = custom.steps[step.withinScene];
+        if (stepDef && Array.isArray(stepDef.cues) && stepDef.cues.length) {
+            stepDef.cues.forEach((cue, ci) => {
+                if (firedCues.has(ci)) return;
+                const targetPos = resolveCuePos(cue, step.say);
+                if (position + 0.015 >= targetPos) {
+                    firedCues.add(ci);
+                    try { cue.do(S); } catch (e) { console.error('cue error', step.entry.id, ci, e); }
+                }
+            });
+            return;
+        }
+        // 自動逐句閃燈（Auto-Cue Fallback）：沒寫細部 cue 的步驟，念到哪個方塊/表格列的名稱就自動閃燈！
+        if (!word || !S.cam) return;
+        const clauseText = word.words || '';
+        const candidates = [];
+        S.cam.querySelectorAll('.box[id^="e_"], .em-q[id^="e_"], .em-ent[id^="e_"], .em-dir[id^="e_"], .em-lsm-row[id^="e_"]').forEach(el => {
+            if (el.classList.contains('gone')) return;
+            const id = el.id.slice(2);
+            const titleEl = el.querySelector('.bt, .qt, .eh, .em-lsm-lbl') || el;
+            const raw = (titleEl.textContent || '').replace(/[①②③④⑤⑥⑦⑧⑨⑩📤📥🌐🛡️⚖️💡✅⚠️🎯📋📊🏷️♻️🚀📚📁✉️↳⏳]/g, '').trim();
+            const tokens = raw.split(/[（(／/、：:\s]+/).filter(t => t.length >= 2);
+            let score = 0;
+            for (const tk of tokens) {
+                if (clauseText.includes(tk)) score = Math.max(score, tk.length);
+            }
+            if (score > 0) candidates.push({ id, score });
+        });
+        if (candidates.length) {
+            candidates.sort((a, b) => b.score - a.score);
+            const best = candidates[0].id;
+            if (lastAutoGlow !== best) {
+                if (lastAutoGlow) S.unglow(lastAutoGlow);
+                S.glow(best, 'glow');
+                lastAutoGlow = best;
+            }
+        }
+        // 同時自動比對表格列文字，念到哪一列就高亮哪一列
+        S.cam.querySelectorAll('.tblw[id^="e_"]').forEach(tb => {
+            if (tb.classList.contains('gone')) return;
+            const id = tb.id.slice(2);
+            const matched = [];
+            tb.querySelectorAll('tbody tr').forEach(tr => {
+                const firstCell = (tr.querySelector('td')?.textContent || '').trim();
+                const keys = firstCell.split(/[（(／/、\s]+/).filter(t => t.length >= 2);
+                if (keys.some(k => clauseText.includes(k))) matched.push(+tr.dataset.r);
+            });
+            if (matched.length) S.rowcls(id, matched, 'hl', true);
+        });
+    }
     function renderCustomStep(step) {
         const entry = step.entry;
         const custom = customSceneFor(entry);
         const stage = S.st;
         const k = step.withinScene;
         const sameSceneForward = previousScene === entry && index === previousIndex + 1;
-        const callStep = fn => { if (!fn) return; try { fn(S); } catch (e) { console.error('custom scene error', entry.id, e); } };
+        firedCues = new Set();
+        lastAutoGlow = null;
         const initBase = () => {
             S.header(esc(entry.chapter.no + '　' + entry.chapter.title), esc(entry.title));
             S.text('source_pages', 42, 79, (/^\d/.test(entry.pages) ? '教材頁碼 ' : '實戰範圍｜') + esc(entry.pages), { size: 15, color: COL.gy });
@@ -237,23 +314,30 @@ function saveEmailProgress(update) {
         };
         if (sameSceneForward) {
             S.flush();
-            callStep(custom.steps[k]);
+            // 把前一步尚未觸發的 cues 補完再進下一步
+            const prevDef = custom.steps[k - 1];
+            if (prevDef && Array.isArray(prevDef.cues)) {
+                const was = S.instant; S.instant = true;
+                prevDef.cues.forEach(c => { try { c.do(S); } catch {} });
+                S.instant = was;
+            }
+            runStepEntry(custom.steps[k], false);
         } else {
             S.clear(true);
             if (k > 0) {
                 stage.classList.add('instant');
                 S.instant = true;
                 initBase();
-                for (let j = 0; j < k; j++) callStep(custom.steps[j]);
+                for (let j = 0; j < k; j++) runStepEntry(custom.steps[j], true);
                 void stage.offsetWidth;
                 S.flush();
                 S.instant = false;
                 void stage.offsetWidth;
                 stage.classList.remove('instant');
-                callStep(custom.steps[k]);
+                runStepEntry(custom.steps[k], false);
             } else {
                 initBase();
-                callStep(custom.steps[0]);
+                runStepEntry(custom.steps[0], false);
             }
         }
         currentPath = null;
@@ -304,6 +388,7 @@ function saveEmailProgress(update) {
             oldClause = word.clause;
             focusAt(word, wordClips);
         }
+        syncCustomCues(current(), position, word);
         if (oldWord !== wordIndex) {
             oldWord = wordIndex;
             const sentence = esc(word.words.slice(0, word.start)) + '<mark>' + esc(word.words.slice(word.start, word.end)) +
