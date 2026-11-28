@@ -44,8 +44,10 @@ function saveEmailProgress(update) {
     const completedChapters = new Set((progressState.fullCompletedChapters || [])
         .filter(id => emailChapters.some(chapter => chapter.id === id)));
     const defaultVoice = 'hsiaochen';
-    const availableStars = new Map(Object.entries(emailStarRecordings).filter(([key]) =>
-        key === 'star-hsiaochen' || emailChapters.every(chapter => emailStarTiming[chapter.id]?.[key]?.media)));
+    const starRecordings = typeof emailStarRecordings !== 'undefined' ? emailStarRecordings : {};
+    const starTiming = typeof emailStarTiming !== 'undefined' ? emailStarTiming : {};
+    const availableStars = new Map(Object.entries(starRecordings).filter(([key]) =>
+        key === 'star-hsiaochen' || emailChapters.every(chapter => starTiming[chapter.id]?.[key]?.media)));
     const hasVoice = key => Object.hasOwn(recordings, key) || availableStars.has(key) || browserVoices.has(key);
     let voice = hasVoice(saved.voice) ? saved.voice : defaultVoice;
     let pendingVoice = typeof saved.voice === 'string' && saved.voice.startsWith('browser:') &&
@@ -84,7 +86,7 @@ function saveEmailProgress(update) {
     const timingFor = (chapter, selectedVoice = voice) => {
         const times = emailFullTiming[chapter.id];
         if (selectedVoice === 'star-hsiaochen') return times.hsiaochen;
-        if (availableStars.has(selectedVoice)) return emailStarTiming[chapter.id][selectedVoice];
+        if (availableStars.has(selectedVoice)) return starTiming[chapter.id][selectedVoice];
         return times[selectedVoice] || times[defaultVoice];
     };
     const browserVoice = () => audio.muted ? null : browserVoices.get(voice)?.voice;
