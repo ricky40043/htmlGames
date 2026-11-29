@@ -231,9 +231,13 @@
     if (dock) dock.innerHTML = '';
   }
 
+  const SKIP_DOCK = new Set(['brief', 'requirements', 'nonfunctional', 'estimate', 'mx', 'authentication']);
+
   function update(stepKey, say, wordEnd) {
     if (stepKey !== activeStepKey) reset(stepKey);
     if (!say || !Number.isFinite(wordEnd)) return;
+    const sceneId = String(stepKey || '').split(':')[0];
+    const showDock = !SKIP_DOCK.has(sceneId);
     // 找出目前唸到的位置新觸發的名詞（取最靠近 wordEnd 的那個）
     let latest = null;
     let latestPos = -1;
@@ -252,10 +256,11 @@
     }
     if (!latest) return;
     fired.add(latest.id);
-    // 避免同一張卡片重複排在最前面
-    shownCards = shownCards.filter(c => c.id !== latest.id);
-    shownCards.push(latest);
-    renderDock();
+    if (showDock) {
+      shownCards = shownCards.filter(c => c.id !== latest.id);
+      shownCards.push(latest);
+      renderDock();
+    }
     spotlightStage(latest);
   }
 

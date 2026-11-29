@@ -16,38 +16,59 @@
     S.el(id, x, y, w, null, html, 'em-banner ' + cls);
 
   Object.assign(SC, {
-    /* ==================== 序章：這堂課要設計什麼？ ==================== */
+    /* ==================== 序章：這堂課要設計什麼？（斷線火花反彈＋耐久佇列重試演出） ==================== */
     brief: {
       steps: [
         {
           init: S => {
-            S.box('w', 65, 195, 210, 95, { icon: 'user', t: '寄件者', s: '撰寫附合約的信', row: 1, k: 'core' });
+            S.box('w', 55, 192, 215, 98, { icon: 'user', t: '寄件者', s: '撰寫附合約的信', row: 1, k: 'core' });
             S.glow('w', 'glow');
           },
           cues: [
             { on: '按下寄送', do: S => {
               S.unglow('w');
-              S.box('svc', 415, 185, 310, 115, { icon: 'cloud', t: '分散式郵件服務', s: '先耐久保存 → 立即回應成功', row: 1, k: 'vi' });
-              S.arrow('a1', 'w@r', 'svc@l', { label: '提交合約信', color: 'cy' });
-              S.pkt('w', 'svc', { via: 'a1', color: 'cy', done: () => S.glow('svc', 'glow') });
+              S.box('svc', 410, 178, 320, 126, { icon: 'cloud', t: '分散式郵件服務', s: '先耐久保存 → 立即回應成功', row: 1, k: 'vi' });
+              S.arrow('a1', 'w@r', 'svc@l', { label: '✉️ 提交合約信', color: 'cy' });
+              S.pkt('w', 'svc', { via: 'a1', color: 'cy', label: '✉️', dur: 650, done: () => {
+                S.glow('svc', 'glow-g');
+                S.pkt('svc', 'w', { via: 'a1', rev: true, color: 'gr', label: '✓ 已受理', dur: 550 });
+              }});
             }},
             { on: '可是收件方可能離線', do: S => {
               S.unglow('svc');
-              S.box('r', 895, 195, 290, 95, { icon: 'phone', t: '收件者／外站主機', s: '收件方離線或主機暫無法接手', row: 1, k: 'warn' });
-              S.stamp('off', 1020, 130, '暫時離線', 'am');
-              S.glow('r', 'glow-a');
+              S.box('r', 915, 192, 300, 98, { icon: 'phone', t: '收件者／外站主機', s: '訊號歸零・暫無法接手', row: 1, k: 'warn' });
+              S.arrow('a2', 'svc@r', 'r@l', { label: '嘗試投遞', color: 'rd', dash: 1 });
+              // 信封飛到一半撞上斷線火花反彈回來！
+              S.pkt('svc', 'r', { via: 'a2', color: 'am', label: '✉️', dur: 520, done: () => {
+                S.el('zap', 792, 214, 54, 54, '⚡', 'em-spark');
+                S.add('r', 'em-dead');
+                S.stamp('off', 1020, 128, '斷線失聯', 'rd');
+                // 反彈回郵件服務並進入耐久重試佇列
+                S.pkt('r', 'svc', { via: 'a2', rev: true, color: 'rd', label: '↩ 撞壁反彈', dur: 600, done: () => {
+                  S.el('r_badge', 455, 318, null, null,
+                    `<svg viewBox="0 0 24 24" fill="none"><path d="M20 12a8 8 0 1 1-2.3-5.7" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/><path d="M20 4v5h-5" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>已安全停放耐久佇列・自動重試中`,
+                    'em-retry-badge');
+                  S.glow('svc', 'glow-a');
+                }});
+              }});
             }},
             { on: '安全送到下一站', do: S => {
-              S.unglow('r');
-              S.arrow('a2', 'svc@r', 'r@l', { label: '非同步可靠交接', color: 'gr', dash: 1 });
-              S.pkt('svc', 'r', { via: 'a2', color: 'gr', done: () => S.glow('svc', 'glow-g') });
+              S.hide('zap'); S.hide('off'); S.hide('r_badge');
+              S.rem('r', 'em-dead');
+              S.del('a2');
+              S.arrow('a2_ok', 'svc@r', 'r@l', { label: '✓ 恢復後安全送達', color: 'gr', dash: 0 });
+              S.pkt('svc', 'r', { via: 'a2_ok', color: 'gr', label: '✉️', dur: 680, done: () => {
+                S.glow('r', 'glow-g');
+                S.glow('svc', 'glow-g');
+              }});
             }}
           ]
         },
         {
           init: S => {
             S.unglow(['w', 'svc', 'r']);
-            S.hide('off');
+            S.hide('off'); S.hide('zap'); S.hide('r_badge');
+            S.rem('r', 'em-dead');
             S.table('t_p', 120, 355, {
               title: '圖 8.1｜書中引述的大型郵件供應商歷史規模', w: 1040, size: 15,
               cols: ['郵件服務', '核心場景', '書中歷史參考規模'],
@@ -116,19 +137,52 @@
             S.unglow('nf2');
             S.box('nf3', 655, 130, 270, 175, { icon: 'server', t: '③ 擴展性', s: '依使用者分片、四瓶頸各自擴容', k: 'svc' });
             S.glow('nf3', 'glow');
+            S.el('pipes', 65, 332, 1150, null,
+              `<div style="display:flex;flex-direction:column;gap:10px">
+                 <div class="em-pipe-row" id="pp_read">
+                   <b style="color:#67e8f9">🔎 查詢量（讀信）</b>
+                   <div class="em-pipe-track"><div class="em-pipe-fill"></div></div>
+                   <span class="em-pipe-pct" id="pct_read">30%</span>
+                   <div class="em-nodes"><span class="em-nd">Web #1</span><span class="em-nd clone">+Web #2</span><span class="em-nd clone">+快取</span></div>
+                 </div>
+                 <div class="em-pipe-row" id="pp_send">
+                   <b style="color:#fcd34d">📤 寄件量（投遞）</b>
+                   <div class="em-pipe-track"><div class="em-pipe-fill"></div></div>
+                   <span class="em-pipe-pct" id="pct_send">30%</span>
+                   <div class="em-nodes"><span class="em-nd">Worker #1</span><span class="em-nd clone">+W #2</span><span class="em-nd clone">+W #3</span></div>
+                 </div>
+                 <div class="em-pipe-row" id="pp_att">
+                   <b style="color:#c4b5fd">📎 附件保存量</b>
+                   <div class="em-pipe-track"><div class="em-pipe-fill"></div></div>
+                   <span class="em-pipe-pct" id="pct_att">30%</span>
+                   <div class="em-nodes"><span class="em-nd">S3 節點</span><span class="em-nd clone">+S3 #2</span><span class="em-nd clone">+S3 #3</span></div>
+                 </div>
+                 <div class="em-pipe-row" id="pp_idx">
+                   <b style="color:#fca5a5">📇 全文索引寫入</b>
+                   <div class="em-pipe-track"><div class="em-pipe-fill"></div></div>
+                   <span class="em-pipe-pct" id="pct_idx">30%</span>
+                   <div class="em-nodes"><span class="em-nd">ES #1</span><span class="em-nd clone">+ES #2</span><span class="em-nd clone">+ES #3</span></div>
+                 </div>
+               </div>`);
           },
-          beatsFrom: 'nf3@b', beatsY: 390, beatsH: 162,
-          beats: [
-            ['依使用者分片', '🗂️ 依使用者分片', '10 億帳號互相獨立 → Shard 1 / 2 / 3…', 'cy', 'users'],
-            ['查詢量', '🔎 查詢量瓶頸', '拉列表、讀信 → 水平加 Web 與快取', 'gr', 'cache'],
-            ['寄件量', '📤 寄件量瓶頸', '外站交接慢 → 獨立加 SMTP Worker', 'am', 'queue'],
-            ['附件保存量', '📎 附件保存量', '1,460 PB/年 → 獨立擴充物件儲存 S3', 'vi', 'card'],
-            ['全文索引寫入量', '📇 全文索引寫入量', '收發刪都寫索引 → 獨立擴搜尋叢集', 'rd', 'key']
+          cues: [
+            { on: '查詢量', do: () => { document.getElementById('pp_read')?.classList.add('jam'); const p = document.getElementById('pct_read'); if (p) p.textContent = '92% 塞車'; }},
+            { on: '寄件量', do: () => { document.getElementById('pp_send')?.classList.add('jam'); const p = document.getElementById('pct_send'); if (p) p.textContent = '89% 塞車'; }},
+            { on: '附件保存量', do: () => { document.getElementById('pp_att')?.classList.add('jam'); const p = document.getElementById('pct_att'); if (p) p.textContent = '96% 爆滿'; }},
+            { on: '全文索引寫入量', do: () => { document.getElementById('pp_idx')?.classList.add('jam'); const p = document.getElementById('pct_idx'); if (p) p.textContent = '91% 積壓'; }},
+            { on: '各自擴容', do: () => {
+              [['pp_read','pct_read','32% 順暢'], ['pp_send','pct_send','29% 順暢'], ['pp_att','pct_att','34% 順暢'], ['pp_idx','pct_idx','31% 順暢']].forEach(([row, pct, txt]) => {
+                const el = document.getElementById(row);
+                if (el) { el.classList.remove('jam'); el.classList.add('ok'); }
+                const t = document.getElementById(pct); if (t) t.textContent = txt;
+              });
+            }}
           ]
         },
         {
           init: S => {
             S.unglow('nf3');
+            S.del('pipes');
             S.box('nf4', 950, 130, 270, 175, { icon: 'gear', t: '④ 可擴充性', s: '新功能獨立掛接，不改主路徑', k: 'vi' });
             S.glow('nf4', 'glow');
           },

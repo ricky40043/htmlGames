@@ -93,6 +93,63 @@
     .em-vp-arr{display:flex;flex-direction:column;align-items:center;gap:2px;font-family:var(--mono);font-size:11px;font-weight:700;color:#64748b;transition:color .3s,transform .3s}
     .em-vp-arr.hl{color:#22d3ee;transform:scale(1.1)}
     .em-vp-arr.hl-g{color:#34d399;transform:scale(1.1)}
+    /* === 情境 1：斷線火花／主機失聯震動／重試旋轉 === */
+    @keyframes emZap{0%{opacity:0;transform:scale(.3) rotate(-25deg)}35%{opacity:1;transform:scale(1.3) rotate(12deg)}65%{transform:scale(.95) rotate(-8deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+    @keyframes emDeadShake{0%,100%{transform:translateX(0)}18%{transform:translateX(-7px) rotate(-1.2deg)}36%{transform:translateX(7px) rotate(1.2deg)}54%{transform:translateX(-5px)}72%{transform:translateX(4px)}}
+    @keyframes emSpin{to{transform:rotate(360deg)}}
+    .em-spark{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle,rgba(248,113,113,.38),rgba(248,113,113,.08) 65%,transparent);border:2px solid #f87171;display:flex;align-items:center;justify-content:center;color:#fca5a5;font-weight:900;font-size:22px;box-shadow:0 0 26px rgba(248,113,113,.75);animation:emZap .48s cubic-bezier(.18,1.4,.32,1) both;z-index:24}
+    .em-dead{filter:grayscale(.75) brightness(.75);border-color:#f87171 !important;background:rgba(52,18,22,.85) !important;animation:emDeadShake .55s ease-out}
+    .em-retry-badge{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:20px;background:rgba(56,42,10,.92);border:1.6px solid #fbbf24;color:#fde68a;font-size:13px;font-weight:700;box-shadow:0 0 18px rgba(251,191,36,.35)}
+    .em-retry-badge svg{width:18px;height:18px;animation:emSpin 1.8s linear infinite}
+    /* === 情境 2：公式積木飛入與立體雙柱高度對比 === */
+    .em-eq-stage{border:1.5px solid #294158;border-radius:12px;background:rgba(12,21,32,.92);padding:14px 18px;display:flex;flex-direction:column;gap:10px}
+    .em-eq-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:46px}
+    .em-eq-blk{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:9px;background:#132334;border:1.5px solid #2d4c68;font-family:var(--mono);font-size:17px;font-weight:800;color:#e2e8f0;opacity:0;transform:translateY(-14px) scale(.78);transition:opacity .38s,transform .42s cubic-bezier(.2,1.35,.35,1),border-color .3s,box-shadow .3s}
+    .em-eq-blk.on{opacity:1;transform:none}
+    .em-eq-blk.cy{border-color:#22d3ee;color:#67e8f9;box-shadow:0 0 18px rgba(34,211,238,.35)}
+    .em-eq-blk.am{border-color:#fbbf24;color:#fde68a;box-shadow:0 0 18px rgba(251,191,36,.35)}
+    .em-eq-blk.gr{border-color:#34d399;color:#6ee7b7;box-shadow:0 0 20px rgba(52,211,153,.4)}
+    .em-eq-op{font-size:20px;font-weight:900;color:#64748b;opacity:0;transition:opacity .3s}
+    .em-eq-op.on{opacity:1;color:#94a3b8}
+    .em-pillars{border:1.5px solid #294158;border-radius:12px;background:rgba(11,19,29,.92);padding:12px 18px;display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:end}
+    .em-pcol{display:flex;flex-direction:column;align-items:center;gap:6px;height:215px;justify-content:flex-end}
+    .em-pbar-wrap{width:100%;height:150px;display:flex;align-items:flex-end;justify-content:center;position:relative;border-bottom:2px solid #2b4258}
+    .em-pbar{width:68%;height:0%;overflow:hidden;border-radius:10px 10px 2px 2px;position:relative;transition:height .95s cubic-bezier(.22,1.15,.36,1);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:8px}
+    .em-pbar.am{background:linear-gradient(180deg,#fbbf24,#b45309);box-shadow:0 0 24px rgba(251,191,36,.4)}
+    .em-pbar.rd{background:linear-gradient(180deg,#f87171,#991b1b);box-shadow:0 0 28px rgba(248,113,113,.55)}
+    .em-pbar b{font-family:var(--mono);font-size:18px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+    .em-pbadge{position:absolute;top:-28px;padding:2px 10px;border-radius:14px;background:#7f1d1d;border:1.5px solid #f87171;color:#fecaca;font-size:12px;font-weight:800;opacity:0;transform:scale(.6);transition:opacity .35s,transform .4s cubic-bezier(.2,1.4,.35,1)}
+    .em-pbadge.on{opacity:1;transform:scale(1)}
+    /* === 情境 3：四條瓶頸管線塞車 → 當場分裂擴容 === */
+    @keyframes emFlowRed{0%{background-position:0 0}100%{background-position:36px 0}}
+    @keyframes emFlowGrn{0%{background-position:0 0}100%{background-position:28px 0}}
+    @keyframes emClonePop{0%{opacity:0;transform:translateX(-18px) scale(.4)}65%{opacity:1;transform:translateX(3px) scale(1.14)}100%{opacity:1;transform:none}}
+    .em-pipe-row{display:grid;grid-template-columns:155px 1fr 78px 170px;align-items:center;gap:12px;padding:8px 14px;border-radius:10px;border:1.5px solid #223447;background:rgba(12,21,31,.9);transition:border-color .35s,box-shadow .35s,background .35s}
+    .em-pipe-row.jam{border-color:#f87171;background:rgba(54,18,22,.82);box-shadow:0 0 22px rgba(248,113,113,.4)}
+    .em-pipe-row.ok{border-color:#34d399;background:rgba(14,44,36,.82);box-shadow:0 0 18px rgba(52,211,153,.32)}
+    .em-pipe-track{height:22px;border-radius:11px;background:#0a131d;border:1px solid #233649;overflow:hidden;position:relative}
+    .em-pipe-fill{height:100%;width:30%;border-radius:10px;background:linear-gradient(90deg,#0e7490,#22d3ee);transition:width .7s ease,background .4s}
+    .em-pipe-row.jam .em-pipe-fill{width:94%;background:repeating-linear-gradient(60deg,#ef4444 0 10px,#b91c1c 10px 20px);background-size:36px 36px;animation:emFlowRed .55s linear infinite}
+    .em-pipe-row.ok .em-pipe-fill{width:34%;background:repeating-linear-gradient(60deg,#34d399 0 10px,#059669 10px 20px);background-size:28px 28px;animation:emFlowGrn .9s linear infinite}
+    .em-pipe-pct{font-family:var(--mono);font-size:15px;font-weight:800;text-align:right;color:#94a3b8}
+    .em-pipe-row.jam .em-pipe-pct{color:#fca5a5}
+    .em-pipe-row.ok .em-pipe-pct{color:#6ee7b7}
+    .em-nodes{display:flex;align-items:center;gap:6px}
+    .em-nd{padding:4px 8px;border-radius:7px;background:#162738;border:1.4px solid #3b5875;font-size:12px;font-weight:700;color:#cbd5e1;white-space:nowrap}
+    .em-nd.clone{display:none;border-color:#34d399;background:#0f3a2c;color:#6ee7b7}
+    .em-pipe-row.ok .em-nd.clone{display:inline-block;animation:emClonePop .48s cubic-bezier(.18,1.38,.32,1) both}
+    .em-pipe-row.ok .em-nd.clone:nth-child(3){animation-delay:.14s}
+    /* === 情境 4：SPF / DKIM / DMARC 安檢掃描門 === */
+    @keyframes emLaser{0%,100%{top:12%}50%{top:82%}}
+    @keyframes emCrack{0%{transform:scale(1)}40%{transform:scale(1.25) rotate(-8deg)}100%{transform:scale(1) rotate(6deg)}}
+    .em-gate{position:relative;overflow:hidden;border:1.8px solid #2b445c;border-radius:12px;background:rgba(12,22,34,.92);padding:10px 12px;display:flex;flex-direction:column;gap:4px;transition:border-color .35s,box-shadow .35s}
+    .em-gate .laser{position:absolute;left:0;right:0;height:2.5px;background:#22d3ee;box-shadow:0 0 12px #22d3ee;opacity:0;pointer-events:none}
+    .em-gate.scan .laser{opacity:1;animation:emLaser .85s ease-in-out infinite}
+    .em-gate.pass{border-color:#34d399;box-shadow:0 0 20px rgba(52,211,153,.38)}
+    .em-gate.fail{border-color:#f87171;box-shadow:0 0 22px rgba(248,113,113,.48);background:rgba(56,18,22,.88)}
+    .em-seal{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:12px;font-size:12px;font-weight:800;margin-top:4px;width:fit-content}
+    .em-seal.ok{background:#123a2c;border:1.4px solid #34d399;color:#6ee7b7}
+    .em-seal.bad{background:#4c1414;border:1.4px solid #f87171;color:#fecaca;animation:emCrack .45s ease-out both}
   `;
 
   if (!document.getElementById('emailCustomSceneCss')) {
@@ -405,40 +462,110 @@
       ]
     },
 
-    /* ==================== 第 1 章：容量試算（動態計算條） ==================== */
+    /* ==================== 第 1 章：容量試算（逐項飛入公式 + 碼表急跳 + 兩座立體容量柱 2 倍高對比） ==================== */
     estimate: {
       steps: [
-        S => {
-          S.box('u', 70, 125, 290, 95, { icon: 'users', t: '10 億活躍帳號', s: '每人每日寄 10 封／收 40 封', row: 1, k: 'core' });
-          S.el('b1', 410, 125, 800, 95,
-            `<div class="bt"><span>📤 寄件 QPS ＝ 10 億 × 10 ÷ 86,400 秒</span><b class="cy mono" id="c_qps">0 / 秒</b></div>
-             <div class="tr"><i style="width:72%;background:linear-gradient(90deg,#0e7490,#22d3ee)"></i></div>
-             <div style="font-size:13px;color:#9fb0c0;margin-top:6px">書中粗估以 10⁵ 秒計 ≈ 100,000 QPS；精算為 115,741 QPS（同一量級）</div>`, 'em-barw');
-          S.count('c_qps', 115741, { post: ' / 秒' });
+        {
+          init: S => {
+            S.el('eq_qps', 58, 118, 1164, null,
+              `<div style="font-size:13px;color:#7dd3fc;font-weight:700;display:flex;justify-content:space-between">
+                 <span>📤 寄件 QPS 推導算式</span>
+                 <span id="c_qps_note" style="color:#64748b">書中以 10⁵ 秒粗估 ≈ 100,000 QPS</span>
+               </div>
+               <div class="em-eq-line">
+                 <span class="em-eq-blk cy" id="q_a">👤 10 億帳號</span>
+                 <span class="em-eq-op" id="q_op1">×</span>
+                 <span class="em-eq-blk am" id="q_b">✉️ 10 封/日</span>
+                 <span class="em-eq-op" id="q_op2">＝</span>
+                 <span class="em-eq-blk" id="q_c">100 億封/天</span>
+                 <span class="em-eq-op" id="q_op3">÷</span>
+                 <span class="em-eq-blk" id="q_d">⏱️ 86,400 秒</span>
+                 <span class="em-eq-op" id="q_op4">＝</span>
+                 <span class="em-eq-blk gr" id="q_res"><b id="c_qps">0 / 秒</b></span>
+               </div>
+               <div class="tr" style="height:12px;background:#091018;border-radius:6px;overflow:hidden">
+                 <i id="q_bar" style="display:block;height:100%;width:0%;border-radius:6px;background:linear-gradient(90deg,#0e7490,#22d3ee,#34d399);transition:width .95s cubic-bezier(.22,1.15,.36,1)"></i>
+               </div>`, 'em-eq-stage');
+          },
+          cues: [
+            { on: '十億', do: () => document.getElementById('q_a')?.classList.add('on') },
+            { on: '寄十封', do: () => { ['q_op1', 'q_b'].forEach(id => document.getElementById(id)?.classList.add('on')); }},
+            { on: '一百億', do: () => { ['q_op2', 'q_c'].forEach(id => document.getElementById(id)?.classList.add('on')); }},
+            { on: '八萬六千四百', do: () => { ['q_op3', 'q_d'].forEach(id => document.getElementById(id)?.classList.add('on')); }},
+            { on: '十一萬', do: S => {
+              ['q_op4', 'q_res'].forEach(id => document.getElementById(id)?.classList.add('on'));
+              const bar = document.getElementById('q_bar'); if (bar) bar.style.width = '78%';
+              S.count('c_qps', 115741, { post: ' QPS', dur: 1100 });
+            }}
+          ]
+        },
+        {
+          init: S => {
+            S.el('eq_sto', 58, 256, 650, null,
+              `<div style="font-size:13px;color:#fcd34d;font-weight:700">✉️ 年度儲存量算式拆解</div>
+               <div class="em-eq-line">
+                 <span class="em-eq-blk am" id="s_a">40 封/日 × 365</span>
+                 <span class="em-eq-op" id="s_op1">＝</span>
+                 <span class="em-eq-blk" id="s_b">14.6 兆封/年</span>
+                 <span class="em-eq-op" id="s_op2">×</span>
+                 <span class="em-eq-blk am" id="s_c">50 KB</span>
+               </div>
+               <div class="em-eq-line" id="att_row" style="opacity:.25;transition:opacity .4s">
+                 <span class="em-eq-blk" id="a_a">📎 20% 含附件</span>
+                 <span class="em-eq-op" id="a_op1">×</span>
+                 <span class="em-eq-blk" id="a_b">500 KB</span>
+                 <span class="em-eq-op" id="a_op2">＝</span>
+                 <span class="em-eq-blk" id="a_c" style="border-color:#f87171;color:#fca5a5">1,460 PB/年</span>
+               </div>`, 'em-eq-stage');
+            S.el('pillars', 730, 256, 492, 238,
+              `<div class="em-pcol">
+                 <div class="em-pbar-wrap">
+                   <div class="em-pbar am" id="p_body"><b id="c_body">0</b></div>
+                 </div>
+                 <div style="font-size:13px;font-weight:700;color:#fde68a">✉️ 非附件資料（PB/年）</div>
+               </div>
+               <div class="em-pcol">
+                 <div class="em-pbar-wrap">
+                   <div class="em-pbadge" id="p_x2">🔥 ×2 倍！必須拆到 S3</div>
+                   <div class="em-pbar rd" id="p_att"><b id="c_att">0</b></div>
+                 </div>
+                 <div style="font-size:13px;font-weight:700;color:#fca5a5">📎 附件資料（PB/年）</div>
+               </div>`, 'em-pillars');
+          },
+          cues: [
+            { on: '四十封', do: () => document.getElementById('s_a')?.classList.add('on') },
+            { on: '十四點六兆', do: () => { ['s_op1', 's_b'].forEach(id => document.getElementById(id)?.classList.add('on')); }},
+            { on: '五十', do: () => { ['s_op2', 's_c'].forEach(id => document.getElementById(id)?.classList.add('on')); }},
+            { on: '七百三十', do: S => {
+              const p = document.getElementById('p_body'); if (p) p.style.height = '48%';
+              S.count('c_body', 730, { post: ' PB', dur: 950 });
+            }}
+          ]
+        },
+        {
+          init: () => {
+            const row = document.getElementById('att_row'); if (row) row.style.opacity = '1';
+          },
+          cues: [
+            { on: '五分之一', do: () => document.getElementById('a_a')?.classList.add('on') },
+            { on: '五百', do: () => { ['a_op1', 'a_b'].forEach(id => document.getElementById(id)?.classList.add('on')); }},
+            { on: '一千四百六十', do: S => {
+              ['a_op2', 'a_c'].forEach(id => document.getElementById(id)?.classList.add('on'));
+              const p = document.getElementById('p_att'); if (p) p.style.height = '96%';
+              S.count('c_att', 1460, { post: ' PB', dur: 1050 });
+            }},
+            { on: '兩倍', do: () => document.getElementById('p_x2')?.classList.add('on') }
+          ]
         },
         S => {
-          S.el('b2', 70, 245, 1140, 95,
-            `<div class="bt"><span>✉️ 年度非附件資料（主旨／標頭／正文）＝ 10 億 × 40 × 365 × 50 KB</span><b class="am mono" id="c_body">0 PB / 年</b></div>
-             <div class="tr"><i style="width:50%;background:linear-gradient(90deg,#b45309,#fbbf24)"></i></div>
-             <div style="font-size:13px;color:#9fb0c0;margin-top:6px">每年 14.6 兆封入站郵件 × 平均 50 KB ＝ 730 PB（十進位單位）</div>`, 'em-barw');
-          S.count('c_body', 730, { post: ' PB / 年' });
+          S.box('k1', 58, 506, 276, 74, { icon: 'db', t: '多副本 × 3', s: '高可用與容災倍增容量', row: 1, k: 'db' });
+          S.box('k2', 354, 506, 276, 74, { icon: 'key', t: '全文索引與快取', s: '額外衍生儲存空間', row: 1, k: 'vi' });
+          S.box('k3', 650, 506, 276, 74, { icon: 'clock', t: '尖峰係數校正', s: '不能用平均 QPS 估硬體', row: 1, k: 'warn' });
+          S.box('k4', 946, 506, 276, 74, { icon: 'gear', t: '壓縮與去重', s: '後續第 9 章可省下空間', row: 1, k: 'ok' });
         },
         S => {
-          S.el('b3', 70, 360, 1140, 95,
-            `<div class="bt"><span>📎 年度附件資料（20% 含附件）＝ 10 億 × 40 × 365 × 20% × 500 KB</span><b class="rd mono" id="c_att">0 PB / 年</b></div>
-             <div class="tr"><i style="width:98%;background:linear-gradient(90deg,#b91c1c,#f87171)"></i></div>
-             <div style="font-size:13px;color:#9fb0c0;margin-top:6px">附件體積是非附件資料的 <b>2 倍</b> → 必須把附件拆到物件儲存（S3），不能塞進郵件 DB！</div>`, 'em-barw');
-          S.count('c_att', 1460, { post: ' PB / 年' });
-        },
-        S => {
-          S.box('k1', 70, 480, 270, 88, { icon: 'db', t: '多副本 × 3', s: '高可用與容災倍增容量', row: 1, k: 'db' });
-          S.box('k2', 360, 480, 270, 88, { icon: 'key', t: '全文索引與快取', s: '額外衍生儲存空間', row: 1, k: 'vi' });
-          S.box('k3', 650, 480, 270, 88, { icon: 'clock', t: '尖峰係數校正', s: '不能用平均 QPS 估硬體', row: 1, k: 'warn' });
-          S.box('k4', 940, 480, 270, 88, { icon: 'gear', t: '壓縮與去重', s: '後續第 9 章可省下大量空間', row: 1, k: 'ok' });
-        },
-        S => {
-          S.glow(['b2', 'b3'], 'glow-a');
-          banner(S, 'bn', 70, 582, 1140, '🧪 點下方「開啟操作台」改改保留期（90 天 vs 1 年）與副本數，觀察 QPS 不變但儲存量如何暴增。', 'warn');
+          S.glow('pillars', 'glow-a');
+          banner(S, 'bn', 58, 592, 1164, '🧪 點下方青色按鈕「開啟操作台」改改保留期（90 天 vs 1 年）與副本數，觀察 QPS 不變但儲存量如何暴增。', 'warn');
         }
       ]
     },
@@ -480,22 +607,28 @@ MX           10      alt1.gmail-smtp-in.l.google.com.`, { title: '圖 8.2｜教�
         {
           cues: [
             { on: '無法連線', do: S => {
-              S.unglow('mx1'); S.add('mx1', 'k-bad');
-              S.pkt(null, null, { via: 'a_m1', color: 'rd', label: '逾時', rev: true });
+              S.unglow('mx1');
+              S.add('mx1', 'em-dead');
+              S.el('mx_zap', 722, 134, 54, 54, '⚡', 'em-spark');
+              S.pkt(null, null, { via: 'a_m1', color: 'rd', label: '↩ 連線逾時', rev: true, dur: 650 });
             }},
             { on: '第二台', do: S => {
               S.lines('cmd', [8], 'hl');
               S.arrow('a_m2', 'snd@r:0.75', 'mx2@l', { elbow: 'hvh', mid: 680, color: 'am' });
               sendMail(S, 'a_m2', 'am', false, () => S.glow('mx2', 'glow-a'));
             }},
-            { on: '成功交接', do: S => { S.pkt(null, null, { via: 'a_m2', color: 'gr', label: '250', rev: true }); }}
+            { on: '成功交接', do: S => { S.pkt(null, null, { via: 'a_m2', color: 'gr', label: '✓ 250 OK', rev: true }); S.glow('mx2', 'glow-g'); }}
           ]
         },
         {
           cues: [
-            { on: '連不上', do: S => { S.unglow('mx2'); S.add('mx2', 'k-bad'); S.add('mx3', 'k-bad'); }},
+            { on: '連不上', do: S => {
+              S.unglow('mx2');
+              S.add('mx2', 'em-dead'); S.add('mx3', 'em-dead');
+              S.el('mx_zap2', 722, 264, 54, 54, '⚡', 'em-spark');
+            }},
             { on: '耐久佇列', do: S => {
-              queueBox(S, 'rq', 779, 488, 425, 64, '寄件端的重試佇列', 'warn');
+              queueBox(S, 'rq', 779, 488, 425, 64, '寄件端的重試佇列（自動排程退避）', 'warn');
               S.arrow('a_rq', 'snd@r:0.85', 'rq@l', { elbow: 'hvh', mid: 704, color: 'am' });
               sendMail(S, 'a_rq', 'am', false, () => S.glow('rq', 'glow-a'));
             }}
@@ -1073,42 +1206,97 @@ JVBERi0xLjQK...
       ]
     },
 
-    /* ==================== 第 7 章：圖 8.9 郵件身分驗證標頭（SPF / DKIM / DMARC） ==================== */
+    /* ==================== 第 7 章：圖 8.9 郵件身分驗證標頭（SPF / DKIM / DMARC 安檢掃描門演出） ==================== */
     authentication: {
       steps: [
-        S => {
-          S.el('hdr_card', 70, 125, 690, 425,
-            `<div class="hh"><span>圖 8.9｜原始郵件驗證標頭（去識別化示例）</span><span>Gmail 驗證檢視</span></div>
-             <div class="hr" data-r="0"><span class="hk">Message-ID</span><span>&lt;notice-202611@bank.example&gt;</span></div>
-             <div class="hr" data-r="1"><span class="hk">From</span><span>alerts@<b>bank.example</b>（使用者可見）</span></div>
-             <div class="hr" data-r="2"><span class="hk">To</span><span>bob@gmail.com</span></div>
-             <div class="hr" data-r="3"><span class="hk">Subject</span><span>帳戶安全提醒</span></div>
-             <div class="hr hl" data-r="4"><span class="hk">SPF</span><span><span class="em-pass">PASS</span>smtp.mailfrom=bank.example（發信 IP 獲授權）</span></div>
-             <div class="hr" data-r="5"><span class="hk">DKIM</span><span><span class="em-pass">PASS</span>header.d=bank.example（簽章與內文完整）</span></div>
-             <div class="hr" data-r="6"><span class="hk">DMARC</span><span><span class="em-pass">PASS</span>header.from=bank.example（與 From 對齊）</span></div>`, 'em-hdr-card');
-          S.box('c_spf', 810, 130, 410, 125, { icon: 'vpn', t: '① SPF 檢查發信 IP', s: '查詢 DNS TXT 紀錄，確認這台送信主機的 IP 是否在 bank.example 授權清單內', row: 1, k: 'core' });
+        {
+          init: S => {
+            S.el('hdr_card', 54, 122, 650, 426,
+              `<div class="hh"><span>圖 8.9｜原始郵件驗證標頭（去識別化示例）</span><span>Gmail 驗證檢視</span></div>
+               <div class="hr" data-r="0"><span class="hk">Message-ID</span><span>&lt;notice-202611@bank.example&gt;</span></div>
+               <div class="hr" data-r="1"><span class="hk">From</span><span>alerts@<b>bank.example</b>（使用者可見）</span></div>
+               <div class="hr" data-r="2"><span class="hk">To</span><span>bob@gmail.com</span></div>
+               <div class="hr" data-r="3"><span class="hk">Subject</span><span>帳戶安全提醒</span></div>
+               <div class="hr hl" data-r="4"><span class="hk">SPF</span><span><span class="em-pass">PASS</span>smtp.mailfrom=bank.example</span></div>
+               <div class="hr" data-r="5"><span class="hk">DKIM</span><span><span class="em-pass">PASS</span>header.d=bank.example</span></div>
+               <div class="hr" data-r="6"><span class="hk">DMARC</span><span><span class="em-pass">PASS</span>header.from=bank.example</span></div>`, 'em-hdr-card');
+            S.el('gate_spf', 734, 122, 492, 126,
+              `<div class="laser"></div>
+               <div style="font-size:15px;font-weight:800;color:#67e8f9">🔦 安檢門 ①｜SPF 雷射核對發信 IP</div>
+               <div style="font-size:12.5px;color:#9fb0c0">查 DNS TXT 清單，確認送信主機 IP 是否獲 bank.example 授權</div>
+               <div id="spf_seal" class="em-seal ok">⏳ 雷射掃描發信 IP 中…</div>`, 'em-gate scan');
+          },
+          cues: [
+            { on: '授權', do: () => {
+              const g = document.getElementById('gate_spf');
+              if (g) { g.classList.remove('scan'); g.classList.add('pass'); }
+              const s = document.getElementById('spf_seal');
+              if (s) s.textContent = '✓ 正常信 IP 相符 PASS　｜　✗ 偽造 IP 閃紅拒認';
+            }}
+          ]
+        },
+        {
+          init: S => {
+            const el = S.$('hdr_card');
+            el?.querySelectorAll('.hr').forEach(r => r.classList.remove('hl', 'ok'));
+            el?.querySelector('[data-r="5"]')?.classList.add('hl');
+            S.el('gate_dkim', 734, 266, 492, 130,
+              `<div class="laser"></div>
+               <div style="font-size:15px;font-weight:800;color:#c4b5fd">🔏 安檢門 ②｜DKIM 數位蠟封檢驗</div>
+               <div style="font-size:12.5px;color:#9fb0c0">用網域公鑰驗標頭與正文；轉寄換 IP 仍有效，一旦遭竄改蠟封立即裂開</div>
+               <div style="display:flex;gap:8px;flex-wrap:wrap">
+                 <span id="dkim_ok" class="em-seal ok">✓ 蠟封完整 PASS</span>
+                 <span id="dkim_bad" class="em-seal bad" style="opacity:.25">💔 偽造信蠟封裂開 FAIL</span>
+               </div>`, 'em-gate scan');
+          },
+          cues: [
+            { on: '公鑰', do: () => {
+              const g = document.getElementById('gate_dkim');
+              if (g) { g.classList.remove('scan'); g.classList.add('pass'); }
+            }},
+            { on: '破壞', do: () => {
+              const b = document.getElementById('dkim_bad');
+              if (b) { b.style.opacity = '1'; b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); }
+            }}
+          ]
+        },
+        {
+          init: S => {
+            const el = S.$('hdr_card');
+            el?.querySelectorAll('.hr').forEach(r => r.classList.remove('hl', 'ok'));
+            el?.querySelector('[data-r="1"]')?.classList.add('hl');
+            el?.querySelector('[data-r="6"]')?.classList.add('ok');
+            S.el('gate_dmarc', 734, 414, 492, 134,
+              `<div class="laser"></div>
+               <div style="font-size:15px;font-weight:800;color:#6ee7b7">🚧 安檢門 ③｜DMARC 網域對齊與閘門分流</div>
+               <div style="font-size:12.5px;color:#9fb0c0">要求通過項目與可見 From 對齊；未通過依政策攔截</div>
+               <div style="display:flex;gap:8px;flex-wrap:wrap">
+                 <span class="em-seal ok">✉️ 綠信 → 放行入收件匣</span>
+                 <span id="dmarc_drop" class="em-seal bad">🗑️ 偽造紅信 → 彈進隔離／拒收桶</span>
+               </div>`, 'em-gate scan');
+          },
+          cues: [
+            { on: '對齊', do: () => {
+              const g = document.getElementById('gate_dmarc');
+              if (g) { g.classList.remove('scan'); g.classList.add('pass'); }
+            }},
+            { on: '未通過', do: () => {
+              const d = document.getElementById('dmarc_drop');
+              if (d) { d.classList.remove('bad'); void d.offsetWidth; d.classList.add('bad'); }
+            }}
+          ]
         },
         S => {
           const el = S.$('hdr_card');
-          el.querySelectorAll('.hr').forEach(r => r.classList.remove('hl', 'ok'));
-          el.querySelector('[data-r="5"]').classList.add('hl');
-          S.box('c_dkim', 810, 275, 410, 125, { icon: 'key', t: '② DKIM 檢查網域簽章', s: '以公鑰驗證簽章與內文未被竄改；即使郵件經轉寄 IP 改變，簽章仍有效', row: 1, k: 'vi' });
+          el?.querySelectorAll('.hr').forEach(r => r.classList.remove('hl'));
+          ['4', '5', '6'].forEach(i => el?.querySelector(`[data-r="${i}"]`)?.classList.add('ok'));
+          ['gate_spf', 'gate_dkim', 'gate_dmarc'].forEach(id => {
+            const g = document.getElementById(id);
+            if (g) { g.classList.remove('scan'); g.classList.add('pass'); }
+          });
         },
         S => {
-          const el = S.$('hdr_card');
-          el.querySelectorAll('.hr').forEach(r => r.classList.remove('hl', 'ok'));
-          el.querySelector('[data-r="1"]').classList.add('hl');
-          el.querySelector('[data-r="6"]').classList.add('ok');
-          S.box('c_dmarc', 810, 420, 410, 125, { icon: 'lock', t: '③ DMARC 對齊可見 From', s: '要求 SPF 或 DKIM 至少一項通過且網域與 From 對齊，並定義未通過的處置政策', row: 1, k: 'ok' });
-        },
-        S => {
-          const el = S.$('hdr_card');
-          el.querySelectorAll('.hr').forEach(r => r.classList.remove('hl'));
-          ['4', '5', '6'].forEach(i => el.querySelector(`[data-r="${i}"]`).classList.add('ok'));
-          S.glow(['c_spf', 'c_dkim', 'c_dmarc'], 'glow-g');
-        },
-        S => {
-          banner(S, 'bn', 70, 575, 1150, '🛡️ 網域驗證（SPF/DKIM/DMARC）降低假冒風險；實務還需搭配釣魚偵測、惡意連結掃描與使用者警告。', 'ok');
+          banner(S, 'bn', 54, 576, 1172, '🛡️ 網域驗證（SPF/DKIM/DMARC）降低假冒風險；實務還需搭配釣魚偵測、惡意連結掃描與使用者警告。', 'ok');
         }
       ]
     },
