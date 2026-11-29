@@ -226,39 +226,89 @@ function saveEmailProgress(update) {
         if (fn) {
             try { fn(S); } catch (e) { console.error('custom scene error', e); }
         }
-        // 重放前置步驟時（instantMode），把該步驟的所有 cues 也一併執行到終點狀態
-        if (instantMode && stepDef && Array.isArray(stepDef.cues)) {
-            stepDef.cues.forEach(c => {
-                try { c.do(S); } catch (e) { console.error('custom cue error', e); }
-            });
+        // 重放前置步驟時（instantMode），把該步驟的所有 cues / beats 也一併執行到終點狀態
+        if (instantMode && stepDef) {
+            if (Array.isArray(stepDef.cues)) {
+                stepDef.cues.forEach(c => {
+                    try { c.do(S); } catch (e) { console.error('custom cue error', e); }
+                });
+            }
+            if (Array.isArray(stepDef.beats)) {
+                stepDef.beats.forEach((b, bi) => renderBeatChip(stepDef, b, bi));
+            }
         }
     }
-    function resolveCuePos(cue, say) {
-        if (typeof cue.at === 'number') return cue.at;
-        if (typeof cue.on === 'string' && say) {
-            const idx = say.indexOf(cue.on);
-            if (idx >= 0) return idx / Math.max(1, say.length);
+    function renderBeatChip(stepDef, beat, bi) {
+        const [onWord, title, sub, tone = 'cy', icon = 'gear'] = beat;
+        const y = stepDef.beatsY ?? 415;
+        const total = stepDef.beats.length;
+        const gap = 16;
+        const margin = 60;
+        const w = Math.floor((1280 - margin * 2 - gap * (total - 1)) / total);
+        const x = margin + bi * (w + gap);
+        const h = stepDef.beatsH ?? 138;
+        const id = 'beat_' + bi;
+        const kMap = { cy: 'core', gr: 'ok', am: 'warn', rd: 'bad', vi: 'vi' };
+        const gMap = { cy: 'glow', gr: 'glow-g', am: 'glow-a', rd: 'glow-r', vi: 'glow' };
+        // 先熄滅前一張 beat 卡的光暈，只讓剛念到的這張閃燈
+        for (let j = 0; j < total; j++) S.unglow('beat_' + j);
+        S.box(id, x, y, w, h, { icon, t: title, s: sub, k: kMap[tone] || 'core' });
+        S.glow(id, gMap[tone] || 'glow');
+        if (stepDef.beatsFrom) {
+            S.arrow('beat_a_' + bi, stepDef.beatsFrom, id + '@t', { color: tone, dash: 0 });
+            S.pkt(stepDef.beatsFrom, id, { via: 'beat_a_' + bi, color: tone, dur: 550 });
         }
-        return 0;
     }
+    function clearBeats() {
+        for (let j = 0; j < 8; j++) {
+            S.del('beat_' + j);
+            S.del('beat_a_' + j);
+        }
+        S.del('auto_noun_strip');
+    }
+    const EMAIL_GLOSSARY_TERMS = [
+        'SMTP', 'POP', 'IMAP', 'HTTPS', 'HTTP', 'WebSocket', 'Webmail', 'ActiveSync', 'JMAP', 'Apache James',
+        'DNS', 'MX', 'MIME', 'Base64', 'Maildir', 'tmp', 'new', 'cur', 'REST', 'GET', 'POST', 'To', 'Cc', 'Bcc',
+        '游標', '偏移量', '檢查點', 'S3', 'Cassandra', 'Bigtable', 'Redis', 'RocksDB', 'Elasticsearch', 'Kafka', 'LSM',
+        '負載平衡器', 'Web 伺服器', '即時伺服器', '傳出佇列', '錯誤佇列', '傳入佇列', '失敗佇列', 'SMTP Worker', '郵件處理',
+        '指數退避', '隨機抖動', '分區鍵', '集群鍵', 'TIMEUUID', '已讀', '未讀', '去正規化', '投影', 'JWZ', 'Message ID', 'In Reply To', 'References',
+        '主節點', '副本', '網路分區', '租約', '軟退信', '硬退信', '投訴', 'SPF', 'DKIM', 'DMARC', '反向索引', '分詞',
+        '同步', '非同步', 'IOPS', 'GDPR', '內容指紋', '引用', '可靠性', '可用性', '擴展性', '可擴充性',
+        '查詢量', '寄件量', '附件保存量', '全文索引寫入量', '垃圾郵件', '病毒', '附件', '收件匣', '已寄件', '跨網域', '同網域'
+    ];
+    let lastNounHit = '';
     function syncCustomCues(step, position, word) {
         const custom = customSceneFor(step.entry);
         if (!custom) return;
         const stepDef = custom.steps[step.withinScene];
+        let handled = false;
         if (stepDef && Array.isArray(stepDef.cues) && stepDef.cues.length) {
+            handled = true;
             stepDef.cues.forEach((cue, ci) => {
-                if (firedCues.has(ci)) return;
+                if (firedCues.has('c' + ci)) return;
                 const targetPos = resolveCuePos(cue, step.say);
                 if (position + 0.015 >= targetPos) {
-                    firedCues.add(ci);
+                    firedCues.add('c' + ci);
                     try { cue.do(S); } catch (e) { console.error('cue error', step.entry.id, ci, e); }
                 }
             });
-            return;
         }
-        // 自動逐句閃燈（Auto-Cue Fallback）：沒寫細部 cue 的步驟，念到哪個方塊/表格列的名稱就自動閃燈！
+        if (stepDef && Array.isArray(stepDef.beats) && stepDef.beats.length) {
+            handled = true;
+            stepDef.beats.forEach((beat, bi) => {
+                if (firedCues.has('b' + bi)) return;
+                const targetPos = resolveCuePos({ on: beat[0] }, step.say);
+                if (position + 0.015 >= targetPos) {
+                    firedCues.add('b' + bi);
+                    renderBeatChip(stepDef, beat, bi);
+                }
+            });
+        }
+        if (handled) return;
+        // 自動逐詞元件閃燈 + 即時名詞膠囊：沒寫細部 cues/beats 的步驟，念到哪個方塊/表格/名詞就立刻閃燈並彈出重點名詞標籤！
         if (!word || !S.cam) return;
         const clauseText = word.words || '';
+        const spokenSoFar = step.say.slice(0, Math.min(step.say.length, (word.index ?? 0) + 12));
         const candidates = [];
         S.cam.querySelectorAll('.box[id^="e_"], .em-q[id^="e_"], .em-ent[id^="e_"], .em-dir[id^="e_"], .em-lsm-row[id^="e_"]').forEach(el => {
             if (el.classList.contains('gone')) return;
@@ -281,7 +331,6 @@ function saveEmailProgress(update) {
                 lastAutoGlow = best;
             }
         }
-        // 同時自動比對表格列文字，念到哪一列就高亮哪一列
         S.cam.querySelectorAll('.tblw[id^="e_"]').forEach(tb => {
             if (tb.classList.contains('gone')) return;
             const id = tb.id.slice(2);
@@ -293,6 +342,20 @@ function saveEmailProgress(update) {
             });
             if (matched.length) S.rowcls(id, matched, 'hl', true);
         });
+        // 即時名詞焦點條：抓出剛念到的技術名詞，讓畫面上始終有跟著聲音跳動的焦點回饋
+        const hitNouns = EMAIL_GLOSSARY_TERMS.filter(t => spokenSoFar.includes(t));
+        const activeNoun = EMAIL_GLOSSARY_TERMS.find(t => clauseText.includes(t)) || hitNouns.at(-1) || '';
+        const nounKey = hitNouns.join('|') + '::' + activeNoun;
+        if (hitNouns.length && nounKey !== lastNounHit) {
+            lastNounHit = nounKey;
+            const pills = hitNouns.slice(-6).map(n =>
+                `<span style="display:inline-block;padding:3px 11px;border-radius:16px;margin-right:6px;font-size:13.5px;font-weight:${n === activeNoun ? '700' : '500'};background:${n === activeNoun ? '#0e7490' : '#132030'};border:1.5px solid ${n === activeNoun ? '#22d3ee' : '#2d3f52'};color:${n === activeNoun ? '#fff' : '#9fb0c0'};box-shadow:${n === activeNoun ? '0 0 14px rgba(34,211,238,.55)' : 'none'}">${esc(n)}</span>`
+            ).join('');
+            const stripY = step.entry.exercise ? 604 : 644;
+            S.el('auto_noun_strip', 60, stripY, 1160, 42,
+                `<div style="display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap"><span style="font-size:12px;color:#22d3ee;font-weight:700;letter-spacing:1px">🎯 正在講</span>${pills}</div>`,
+                'txt');
+        }
     }
     function renderCustomStep(step) {
         const entry = step.entry;
@@ -302,6 +365,7 @@ function saveEmailProgress(update) {
         const sameSceneForward = previousScene === entry && index === previousIndex + 1;
         firedCues = new Set();
         lastAutoGlow = null;
+        lastNounHit = '';
         const initBase = () => {
             S.header(esc(entry.chapter.no + '　' + entry.chapter.title), esc(entry.title));
             S.text('source_pages', 42, 79, (/^\d/.test(entry.pages) ? '教材頁碼 ' : '實戰範圍｜') + esc(entry.pages), { size: 15, color: COL.gy });
@@ -314,6 +378,7 @@ function saveEmailProgress(update) {
         };
         if (sameSceneForward) {
             S.flush();
+            clearBeats();
             // 把前一步尚未觸發的 cues 補完再進下一步
             const prevDef = custom.steps[k - 1];
             if (prevDef && Array.isArray(prevDef.cues)) {
