@@ -202,7 +202,7 @@ const S={
   chat(id,x,y,w,h){return this.el(id,x,y,w,h,'','chat');},
   bub(id,who,name,text){const e=this.$(id);if(!e)return;const b=document.createElement('div');b.className='bub '+who;b.innerHTML=`<div class="who">${name}</div>${text}`;if(this.instant)b.style.animation='none';e.appendChild(b);
     while(e.children.length>(+e.dataset.max||6))e.firstChild.remove();},
-  count(id,to,o={}){const e=this.$(id);if(!e)return;const fmt=o.fmt||(v=>Math.round(v).toLocaleString());const from=o.from??0;
+  count(id,to,o={}){const e=this.$(id)||document.getElementById(id);if(!e)return;const fmt=o.fmt||(v=>Math.round(v).toLocaleString());const from=o.from??0;
     if(this.instant){e.innerHTML=(o.pre||'')+fmt(to)+(o.post||'');return;}
     const dur=o.dur||1200,t0=performance.now();let raf;const rec={fn:()=>{e.innerHTML=(o.pre||'')+fmt(to)+(o.post||'');},cancel:()=>cancelAnimationFrame(raf)};this.pending.push(rec);
     const tick=t=>{const k=Math.min(1,(t-t0)/dur);const v=from+(to-from)*(1-Math.pow(1-k,3));e.innerHTML=(o.pre||'')+fmt(v)+(o.post||'');if(k<1)raf=requestAnimationFrame(tick);else this.pending=this.pending.filter(x=>x!==rec);};raf=requestAnimationFrame(tick);},
