@@ -334,6 +334,9 @@
       steps: [
         {
           init: S => {
+            const btn = S.el('pg_open', 790, 26, null, null,
+              '<button type="button" class="pg-launch-btn">📖 看不懂？點我玩 30 秒白話圖解（SMTP / POP3 / IMAP）</button>');
+            btn.querySelector('button').onclick = () => window.openEmailProtocolGuide?.('smtp');
             grp(S, 'g_push', 60, 130, 1160, 130, '📤 寄信與跨站傳輸：SMTP（Push 推送）', 'core');
             S.box('s_cli', 95, 162, 220, 74, { icon: 'user', t: '寄件客戶端', s: '撰寫並提交郵件', row: 1, k: 'user' });
             S.box('s_a', 475, 162, 270, 74, { icon: 'server', t: '寄件方郵件伺服器', s: 'SMTP 接收與轉送', row: 1, k: 'core' });
