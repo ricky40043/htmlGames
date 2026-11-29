@@ -213,29 +213,45 @@
     /* ==================== 第 2 章：SMTP、POP、IMAP 和 HTTPS 各管哪一段？ ==================== */
     'protocol-roles': {
       steps: [
-        S => {
-          grp(S, 'g_push', 60, 130, 1160, 130, '📤 寄信與跨站傳輸：SMTP（Push 推送）', 'core');
-          S.box('s_cli', 95, 162, 220, 74, { icon: 'user', t: '寄件客戶端', s: '撰寫並提交郵件', row: 1, k: 'user' });
-          S.box('s_a', 475, 162, 270, 74, { icon: 'server', t: '寄件方郵件伺服器', s: 'SMTP 接收與轉送', row: 1, k: 'core' });
-          S.box('s_b', 905, 162, 280, 74, { icon: 'cloud', t: '收件方郵件伺服器', s: '跨網域 SMTP 交接', row: 1, k: 'svc' });
-          S.arrow('p_s1', 's_cli@r', 's_a@l', { label: 'SMTP 提交', color: 'cy' });
-          S.arrow('p_s2', 's_a@r', 's_b@l', { label: 'SMTP 跨站轉送', color: 'cy' });
-          S.pkt('s_cli', 's_a', { via: 'p_s1', color: 'cy', done: () => S.pkt('s_a', 's_b', { via: 'p_s2', color: 'cy' }) });
+        {
+          init: S => {
+            grp(S, 'g_push', 60, 130, 1160, 130, '📤 寄信與跨站傳輸：SMTP（Push 推送）', 'core');
+            S.box('s_cli', 95, 162, 220, 74, { icon: 'user', t: '寄件客戶端', s: '撰寫並提交郵件', row: 1, k: 'user' });
+            S.box('s_a', 475, 162, 270, 74, { icon: 'server', t: '寄件方郵件伺服器', s: 'SMTP 接收與轉送', row: 1, k: 'core' });
+            S.box('s_b', 905, 162, 280, 74, { icon: 'cloud', t: '收件方郵件伺服器', s: '跨網域 SMTP 交接', row: 1, k: 'svc' });
+            S.arrow('p_s1', 's_cli@r', 's_a@l', { label: '① SMTP 提交', color: 'cy' });
+            S.arrow('p_s2', 's_a@r', 's_b@l', { label: '② SMTP 跨站交接', color: 'cy' });
+          },
+          cues: [
+            { on: '提交', do: S => S.pkt('s_cli', 's_a', { via: 'p_s1', color: 'cy', label: '✉️', done: () => S.glow('s_a', 'glow') }) },
+            { on: '交接', do: S => S.pkt('s_a', 's_b', { via: 'p_s2', color: 'gr', label: '✉️', done: () => S.glow('s_b', 'glow-g') }) }
+          ]
+        },
+        {
+          init: S => {
+            S.unglow(['s_a', 's_b']);
+            grp(S, 'g_pull', 60, 290, 1160, 305, '📥 收信與客戶端同步：依客戶端型態選擇協定', '');
+            S.box('pop', 90, 326, 340, 122, { icon: 'phone', t: 'POP3（下載到本機）', s: '整封（含大附件）抓回單機<br>若刪除伺服器副本 → 其他裝置看不到', k: 'warn' });
+            S.glow('pop', 'glow-a');
+          },
+          cues: [
+            { on: '看不到', do: S => S.stamp('pop_miss', 120, 420, '📱 另一支手機：信件消失！', 'rd') }
+          ]
+        },
+        {
+          init: S => {
+            S.unglow('pop'); S.hide('pop_miss');
+            S.box('imap', 460, 326, 360, 122, { icon: 'folder', t: 'IMAP（伺服器為主）', s: '先載入標頭摘要，開信才抓正文／附件<br>多裝置共用資料夾與已讀狀態', k: 'ok' });
+            S.arrow('cmp', 'pop@r', 'imap@l', { label: '演進', color: 'gr' });
+            S.glow('imap', 'glow-g');
+          },
+          cues: [
+            { on: '已讀狀態', do: S => S.stamp('imap_ok', 520, 420, '💻📱 多裝置狀態同步 ✓', 'gr') }
+          ]
         },
         S => {
-          grp(S, 'g_pull', 60, 290, 1160, 305, '📥 收信與客戶端同步：依客戶端型態選擇協定', '');
-          S.box('pop', 90, 330, 340, 115, { icon: 'phone', t: 'POP3（下載到本機）', s: '整封（含大附件）抓回單機<br>若刪除伺服器副本 → 其他裝置看不到', k: 'warn' });
-          S.glow('pop', 'glow-a');
-        },
-        S => {
-          S.unglow('pop');
-          S.box('imap', 460, 330, 360, 115, { icon: 'folder', t: 'IMAP（伺服器為主）', s: '先載入標頭摘要，開信才抓正文／附件<br>多裝置共用資料夾與已讀狀態', k: 'ok' });
-          S.arrow('cmp', 'pop@r', 'imap@l', { label: '演進', color: 'gr' });
-          S.glow('imap', 'glow-g');
-        },
-        S => {
-          S.unglow('imap');
-          S.box('https', 850, 330, 340, 115, { icon: 'cloud', t: 'HTTPS Webmail', s: '瀏覽器直連 Web 伺服器 REST API<br>支援豐富標籤與搜尋（跨站仍走 SMTP）', k: 'core' });
+          S.unglow('imap'); S.hide('imap_ok');
+          S.box('https', 850, 326, 340, 122, { icon: 'cloud', t: 'HTTPS Webmail', s: '瀏覽器直連 Web 伺服器 REST API<br>支援豐富標籤與搜尋（跨站仍走 SMTP）', k: 'core' });
           S.glow('https', 'glow');
         },
         S => {
@@ -262,12 +278,23 @@
           S.arrow('l3', 'c_rem@r', 'gw_s@l', { label: 'SMTP', color: 'vi' });
           S.pkt('c_web', 'gw_w', { via: 'l2', color: 'cy' });
         },
-        S => {
-          S.box('db_m', 940, 260, 270, 175, { icon: 'lock', t: '信箱資料層', s: '強制以登入身分驗證權限<br>絕不信任客戶端傳來的 user_id', k: 'db' });
-          S.arrow('l_db', 'gw_w@r', 'db_m@l', { label: '授權檢查後存取', color: 'gr' });
-          S.glow(['gw_w', 'db_m'], 'glow-g');
+        {
+          init: S => {
+            S.box('db_m', 940, 260, 270, 175, { icon: 'lock', t: '信箱資料層', s: '強制以登入身分驗證權限<br>絕不信任客戶端傳來的 user_id', k: 'db' });
+            S.arrow('l_db', 'gw_w@r', 'db_m@l', { label: '授權檢查後存取', color: 'gr' });
+            S.glow(['gw_w', 'db_m'], 'glow-g');
+          },
+          cues: [
+            { on: '其他帳號', do: S => {
+              S.pkt('c_web', 'gw_w', { via: 'l2', color: 'rd', label: '偽造 user_id', dur: 550, done: () => {
+                S.stamp('deny403', 555, 250, '🛡️ 403 攔截越權存取！', 'rd');
+                S.glow('gw_w', 'glow-r');
+              }});
+            }}
+          ]
         },
         S => {
+          S.hide('deny403');
           S.unglow(['gw_w', 'db_m']);
           S.arrow('l_ws', 'gw_w@b', 'gw_s@t', { label: '耐久保存 → 立即回已受理', color: 'am' });
           S.pkt('gw_w', 'gw_s', { via: 'l_ws', color: 'am' });
@@ -294,10 +321,16 @@
           S.arrow('a_r1', 'req1@r', 'c1@l', { color: 'cy' });
           S.lines('c1', [0, 2, 3, 4]);
         },
-        S => {
-          S.lines('c1', [4], 'bad');
-          S.box('q1', 60, 240, 310, 92, { icon: 'queue', t: '冪等寄件工作', s: '每個收件人獨立追蹤狀態<br>同請求 ID 重送不重複寄出', row: 1, k: 'vi' });
-          S.arrow('a_rq', 'req1@b', 'q1@t', { color: 'vi' });
+        {
+          init: S => {
+            S.lines('c1', [4], 'bad');
+            S.box('q1', 60, 240, 310, 92, { icon: 'queue', t: '冪等寄件工作', s: '每個收件人獨立追蹤狀態<br>同請求 ID 重送不重複寄出', row: 1, k: 'vi' });
+            S.arrow('a_rq', 'req1@b', 'q1@t', { color: 'vi' });
+          },
+          cues: [
+            { on: 'Bcc', do: S => S.stamp('bcc_cut', 900, 214, '✂️ 投遞複本自動剝離 Bcc', 'rd') },
+            { on: '相同請求', do: S => { S.hide('bcc_cut'); S.glow('q1', 'glow'); }}
+          ]
         },
         S => {
           S.box('req2', 60, 385, 310, 88, { icon: 'folder', t: 'GET /v1/folders', s: '取得登入帳號的所有資料夾', row: 1, k: 'ok' });
@@ -368,28 +401,49 @@
     /* ==================== 第 4 章：連線推送、附件、快取與索引 ==================== */
     'push-and-store': {
       steps: [
-        S => {
-          grp(S, 'g_rt', 60, 130, 560, 215, '即時推送層（有狀態）', 'core');
-          S.box('ws', 85, 172, 240, 145, { icon: 'coord', t: 'WebSocket 長連線', s: '雙向即時推送新信<br>伺服器需記住連線對照', k: 'core' });
-          S.box('lp', 355, 172, 240, 145, { icon: 'clock', t: '長輪詢（備援）', s: '瀏覽器／網路不支援時退回<br>掉線後皆需支援補抓', k: 'warn' });
-          S.arrow('fb', 'ws@r', 'lp@l', { label: '降級備援', color: 'am', dash: 1 });
+        {
+          init: S => {
+            grp(S, 'g_rt', 60, 130, 560, 215, '即時推送層（有狀態）', 'core');
+            S.box('ws', 85, 172, 240, 145, { icon: 'coord', t: 'WebSocket 長連線', s: '雙向即時推送新信<br>伺服器需記住連線對照', k: 'core' });
+            S.box('lp', 355, 172, 240, 145, { icon: 'clock', t: '長輪詢（備援）', s: '瀏覽器／網路不支援時退回<br>掉線後皆需支援補抓', k: 'warn' });
+            S.arrow('fb', 'ws@r', 'lp@l', { label: '降級備援', color: 'am', dash: 1 });
+            S.glow('ws', 'glow');
+          },
+          cues: [
+            { on: '長輪詢', do: S => {
+              S.unglow('ws');
+              S.pkt('ws', 'lp', { via: 'fb', color: 'am', label: '自動降級', done: () => S.glow('lp', 'glow-a') });
+            }}
+          ]
         },
         S => {
+          S.unglow('lp');
           S.box('jm', 670, 155, 550, 165, { icon: 'server', t: '實例：Apache James / JMAP over WebSocket', s: '真實開源郵件伺服器範例：在 WebSocket 長連線上直接承載應用層郵件請求與狀態同步事件。', row: 1, k: 'vi' });
           S.arrow('a_jm', 'g_rt@r', 'jm@l', { color: 'vi' });
+          S.pkt('g_rt', 'jm', { via: 'a_jm', color: 'vi' });
+        },
+        {
+          init: S => {
+            grp(S, 'g_st', 60, 380, 1160, 200, '三大特化儲存與加速層', '');
+            S.box('s3', 90, 420, 340, 130, { icon: 'card', t: '物件儲存（Amazon S3 類）', s: '存放大型附件<br>避開寬欄 DB blob 實務約 1 MB 限制與記憶體擠壓', k: 'db' });
+            S.glow('s3', 'glow');
+          },
+          cues: [
+            { on: '擠壓記憶體', do: S => S.stamp('blob_warn', 110, 520, '⚠️ 大檔勿塞 DB → 轉存 S3', 'am') }
+          ]
+        },
+        {
+          init: S => {
+            S.unglow('s3'); S.hide('blob_warn');
+            S.box('rd', 470, 420, 340, 130, { icon: 'cache', t: 'Redis 快取近期列表', s: '只快取近期信箱摘要（不放正文／附件）<br>快取失效可安全回主資料補齊', k: 'cache' });
+            S.glow('rd', 'glow-a');
+          },
+          cues: [
+            { on: '失效', do: S => S.stamp('miss_ok', 495, 520, '🔄 MISS → 回主資料補齊 ✓', 'gr') }
+          ]
         },
         S => {
-          grp(S, 'g_st', 60, 380, 1160, 200, '三大特化儲存與加速層', '');
-          S.box('s3', 90, 420, 340, 130, { icon: 'card', t: '物件儲存（Amazon S3 類）', s: '存放大型附件<br>避開寬欄 DB blob 實務約 1 MB 限制與記憶體擠壓', k: 'db' });
-          S.glow('s3', 'glow');
-        },
-        S => {
-          S.unglow('s3');
-          S.box('rd', 470, 420, 340, 130, { icon: 'cache', t: 'Redis 快取近期列表', s: '只快取近期信箱摘要（不放正文／附件）<br>快取失效可安全回主資料補齊', k: 'cache' });
-          S.glow('rd', 'glow-a');
-        },
-        S => {
-          S.unglow('rd');
+          S.unglow('rd'); S.hide('miss_ok');
           S.box('sr', 850, 420, 340, 130, { icon: 'key', t: '全文反向索引', s: '關鍵字 → 候選郵件 ID → 依帳號與已讀過濾<br>與主資料非同步追趕', k: 'vi' });
           S.glow('sr', 'glow');
         }

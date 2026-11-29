@@ -649,10 +649,27 @@ MX           10      alt1.gmail-smtp-in.l.google.com.`, { title: '圖 8.2｜教�
           S.box('p_txt', 90, 250, 500, 88, { icon: 'msg', t: '段落 1：text/plain; charset=UTF-8', s: '「附上本期合約，請查收。」', row: 1, k: 'ok' });
           S.box('p_att', 90, 358, 500, 88, { icon: 'card', t: '段落 2：application/pdf（二進位附件）', s: 'PDF、相片或文件原始位元組', row: 1, k: 'warn' });
         },
-        S => {
-          S.box('b64', 690, 180, 520, 125, { icon: 'gear', t: 'Base64 編碼轉換', s: '每 3 個原始位元組 → 變成 4 個 ASCII 字元（體積膨脹約 +33%）', row: 1, k: 'vi' });
-          S.arrow('a_b64', 'p_att@r', 'b64@l', { label: '編碼為純文字傳輸', color: 'am' });
-          S.pkt('p_att', 'b64', { via: 'a_b64', color: 'am' });
+        {
+          init: S => {
+            S.el('b64', 690, 150, 520, 155,
+              `<div style="font-size:15px;font-weight:800;color:#c4b5fd;margin-bottom:8px">⚙️ Base64 編碼膨脹實況（3 Bytes → 4 字元）</div>
+               <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                 <span style="width:76px;font-size:12px;color:#9fb0c0">原始 3B</span>
+                 <div style="flex:1;height:20px;background:#0a131d;border-radius:6px;overflow:hidden"><div style="width:75%;height:100%;background:linear-gradient(90deg,#0e7490,#22d3ee);display:flex;align-items:center;justify-content:center;font:700 11px var(--mono);color:#fff">100%（3 Bytes）</div></div>
+               </div>
+               <div style="display:flex;align-items:center;gap:8px">
+                 <span style="width:76px;font-size:12px;color:#fcd34d">編碼後</span>
+                 <div style="flex:1;height:20px;background:#0a131d;border-radius:6px;overflow:hidden"><div id="b64_bar" style="width:75%;height:100%;background:linear-gradient(90deg,#b45309,#f87171);transition:width .9s cubic-bezier(.2,1.2,.35,1);display:flex;align-items:center;justify-content:center;font:700 11px var(--mono);color:#fff">100%</div></div>
+               </div>`, 'em-eq-stage');
+            S.arrow('a_b64', 'p_att@r', 'b64@l', { label: '二進位轉文字', color: 'am' });
+            S.pkt('p_att', 'b64', { via: 'a_b64', color: 'am' });
+          },
+          cues: [
+            { on: '四個字元', do: () => {
+              const b = document.getElementById('b64_bar');
+              if (b) { b.style.width = '100%'; b.textContent = '133%（+33% 體積膨脹！）'; }
+            }}
+          ]
         },
         S => {
           S.code('mc', 690, 330, 520,
@@ -1433,15 +1450,16 @@ JVBERi0xLjQK...
           },
           cues: [
             { on: '無法服務', do: S => {
-              S.add('us2', 'bad'); S.add('us2_s', 'k-bad'); S.add('us2_d', 'k-bad');
+              S.add('us2', 'bad'); S.add('us2_s', 'em-dead'); S.add('us2_d', 'em-dead');
               S.arrow('u2_bad', 'u_fl@r:0.35', 'us2_s@l', { label: '✕ 中斷', color: 'rd', dash: 1 });
+              S.el('reg_zap', 352, 412, 54, 54, '⚡', 'em-spark');
               S.glow('us2', 'glow-r');
             }},
             { on: '另一個資料中心', do: S => {
               S.unglow('us2'); S.add('eu2', 'core'); S.add('eu2_s', 'k-ok'); S.add('eu2_d', 'k-ok');
-              S.arrow('u2_ok', 'u_fl@r:0.65', 'eu2_s@l', { label: '改導向歐洲', color: 'am' });
+              S.arrow('u2_ok', 'u_fl@r:0.65', 'eu2_s@l', { label: '改導向歐洲 ✓', color: 'am' });
               S.arrow('e2_d', 'eu2_s@r', 'eu2_d@l', { color: 'gr' });
-              S.pkt('u_fl', 'eu2_s', { via: 'u2_ok', color: 'am', done: () => S.pkt('eu2_s', 'eu2_d', { via: 'e2_d', color: 'gr', done: () => S.glow('eu2', 'glow-g') }) });
+              S.pkt('u_fl', 'eu2_s', { via: 'u2_ok', color: 'am', label: '✉️', done: () => S.pkt('eu2_s', 'eu2_d', { via: 'e2_d', color: 'gr', done: () => S.glow('eu2', 'glow-g') }) });
             }}
           ]
         },

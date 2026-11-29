@@ -145,8 +145,12 @@
         {
           init: S => { S.box('deg', 60, 445, 530, 110, { icon: 'warn', t: '切換期間：暫停寫入（或有限唯讀）', s: '教材策略優先保住一致性，避免兩端同時寫入造成信箱分歧', row: 1, k: 'warn' }); },
           cues: [
-            { on: '切換期間', do: S => { S.add('pri', 'k-bad'); S.stamp('netp', 475, 150, '網路分區！', 'rd'); S.glow('pri', 'glow-r'); }},
-            { on: '保住一致性', do: S => { S.unglow('pri'); S.glow('deg', 'glow-a'); }}
+            { on: '切換期間', do: S => {
+              S.add('pri', 'em-dead');
+              S.el('p_zap', 525, 195, 54, 54, '⚡', 'em-spark');
+              S.stamp('netp', 475, 145, '網路分區失聯！', 'rd');
+            }},
+            { on: '保住一致性', do: S => { S.glow('deg', 'glow-a'); }}
           ]
         },
         S => {
@@ -154,9 +158,10 @@
           S.glow('fen', 'glow-r');
         },
         S => {
-          S.unglow('fen');
+          S.unglow('fen'); S.hide('p_zap');
           S.add('rep1', 'k-ok');
           S.glow('rep1', 'glow-g');
+          S.stamp('new_pri', 960, 115, '👑 升級為新主節點 ✓', 'gr');
           banner(S, 'bn', 60, 580, 1120, '✅ 安全升主順序：核對複寫進度 → 撤銷舊主寫入資格 → 提升新主恢復寫入 → 舊主回來後追平並降為副本。', 'ok');
         }
       ]
@@ -176,7 +181,11 @@
           S.arrow('a1', 's2@r:0.25', 'b_in@l', { color: 'gr' });
           S.arrow('a2', 's2@r:0.5', 'b_sp@l', { color: 'am' });
           S.arrow('a3', 's2@r:0.75', 'b_qu@l', { color: 'rd' });
-          S.pkt('s1', 's2', { via: 'a0', color: 'cy', done: () => S.pkt('s2', 'b_in', { via: 'a1', color: 'gr' }) });
+          S.pkt('s1', 's2', { via: 'a0', color: 'cy', label: '✉️', done: () => {
+            S.pkt('s2', 'b_in', { via: 'a1', color: 'gr', label: '✓ 正常信' });
+            S.pkt('s2', 'b_sp', { via: 'a2', color: 'am', label: '⚠ 垃圾信', delay: 260 });
+            S.pkt('s2', 'b_qu', { via: 'a3', color: 'rd', label: '✕ 惡意信', delay: 520 });
+          }});
         },
         S => {
           S.box('ip', 60, 355, 360, 120, { icon: 'cloud', t: '專用 IP 與信譽養成', s: '新 IP 沒有歷史紀錄（AWS SES 參考約 2–6 週暖機）<br>用專用 IP 隔離不同寄件風險', k: 'svc' });
@@ -374,9 +383,21 @@
           S.pkt('m_all', 'hash', { via: 'd1', color: 'cy' });
         },
         S => {
-          S.box('obj', 710, 195, 480, 110, { icon: 'card', t: '物件儲存只存 1 份實體（5 MB）', s: '原本 1,000 × 5 MB ＝ 5 GB → 去重後省下 <b>99.9%</b> 空間！', row: 1, k: 'ok' });
-          S.arrow('d2', 'hash@r', 'obj@l', { label: '已存在 → 共用物件', color: 'gr' });
-          S.pkt('hash', 'obj', { via: 'd2', color: 'gr', done: () => S.glow('obj', 'glow-g') });
+          S.el('obj', 705, 175, 495, 138,
+            `<div style="font-size:15px;font-weight:800;color:#6ee7b7;margin-bottom:6px">📦 物件儲存只存 1 份實體（省下 99.9% 空間！）</div>
+             <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+               <span style="width:74px;font-size:12px;color:#fca5a5">未去重</span>
+               <div style="flex:1;height:18px;background:#0a131d;border-radius:6px;overflow:hidden"><div style="width:100%;height:100%;background:linear-gradient(90deg,#991b1b,#f87171);display:flex;align-items:center;justify-content:center;font:700 11px var(--mono);color:#fff">1,000 × 5 MB ＝ 5,000 MB</div></div>
+             </div>
+             <div style="display:flex;align-items:center;gap:8px">
+               <span style="width:74px;font-size:12px;color:#6ee7b7">去重後</span>
+               <div style="flex:1;height:18px;background:#0a131d;border-radius:6px;overflow:hidden;display:flex;align-items:center;gap:8px"><div id="dd_bar" style="width:100%;height:100%;background:#34d399;transition:width 1s cubic-bezier(.2,1.1,.35,1)"></div><span style="font:700 11.5px var(--mono);color:#6ee7b7;white-space:nowrap;padding-right:6px">只剩 5 MB！</span></div>
+             </div>`, 'em-eq-stage');
+          S.arrow('d2', 'hash@r', 'obj@l', { label: '指紋命中 → 共用', color: 'gr' });
+          S.pkt('hash', 'obj', { via: 'd2', color: 'gr', done: () => {
+            const b = document.getElementById('dd_bar'); if (b) b.style.width = '18px';
+            S.glow('obj', 'glow-g');
+          }});
         },
         S => {
           S.unglow('obj');
@@ -385,7 +406,11 @@
           S.box('ref3', 870, 385, 290, 96, { icon: 'warn', t: '陌生人拿指紋直連', s: '無信箱引用 → 403 拒絕存取！', row: 1, k: 'bad' });
           S.arrow('r_a', 'ref1@t', 'obj@b:0.25', { color: 'gr' });
           S.arrow('r_b', 'ref2@t', 'obj@b:0.5', { color: 'gr' });
-          S.arrow('r_x', 'ref3@t', 'obj@b:0.8', { label: '✕ 拒絕', color: 'rd', dash: 1 });
+          S.arrow('r_x', 'ref3@t', 'obj@b:0.8', { label: '✕ 403 拒絕', color: 'rd', dash: 1 });
+          S.pkt('ref3', 'obj', { via: 'r_x', color: 'rd', label: '越權', done: () => {
+            S.el('dd_zap', 990, 322, 46, 46, '⚡', 'em-spark');
+            S.add('ref3', 'em-dead');
+          }});
         },
         S => {
           S.add('ref1', 'k-dim');
