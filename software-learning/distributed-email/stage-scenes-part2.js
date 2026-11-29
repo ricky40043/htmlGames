@@ -354,7 +354,7 @@
             S.glow('pop', 'glow-a');
           },
           cues: [
-            { on: '看不到', do: S => S.stamp('pop_miss', 120, 420, '📱 另一支手機：信件消失！', 'rd') }
+            { on: '看到同一封信', do: S => S.stamp('pop_miss', 120, 420, '📱 另一支手機：信件消失！', 'rd') }
           ]
         },
         {
