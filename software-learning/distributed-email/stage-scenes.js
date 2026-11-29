@@ -277,7 +277,7 @@
   }
 
   window.EMAIL_CUSTOM_SCENES = {
-    /* ==================== 第 1 章：面試問答（對話泡泡 + 圖像化需求卡） ==================== */
+    /* ==================== 第 1 章：面試問答（對話泡泡 + 十億人海撐爆劇場 + 圖像化需求） ==================== */
     requirements: {
       steps: [
         {
@@ -285,10 +285,113 @@
             S.chat('ch', 48, 116, 636, 446);
             S.bub('ch', 'c', '應試者', '請問這個 Email 服務預計有多少使用者？登入驗證需要一起設計嗎？');
             S.after(420, () => S.bub('ch', 'i', '面試官', '大約 <b>10 億個活躍帳號</b>。身份驗證沿用既有服務，設計時先聚焦郵件本身。'));
+
+            // 右半邊超大無方格劇場：1 個人悠閒寄信 → 講到「十億」瞬間人海倍增＋信封暴雨把單機 Server 撐爆！
+            const rCrowd = [
+              [35,55],[82,42],[132,52],[180,45],
+              [22,108],[145,105],[195,112],
+              [30,165],[82,175],[138,168],[188,162],
+              [48,220],[105,228],[162,218]
+            ].map(([cx, cy], i) =>
+              `<g transform="translate(${cx},${cy})"><g class="th-crowd-dot" style="--d:${(i * 0.032).toFixed(2)}s">
+                 <circle cx="0" cy="-9" r="6" fill="rgba(34,211,238,.28)" stroke="#22d3ee" stroke-width="2"/>
+                 <path d="M-10 9c0-6 4.5-9.5 10-9.5s10 3.5 10 9.5" fill="rgba(34,211,238,.18)" stroke="#22d3ee" stroke-width="2" stroke-linecap="round"/>
+               </g></g>`).join('');
+
+            const rMails = Array.from({ length: 12 }, (_, i) => {
+              const sy = 52 + (i % 6) * 32;
+              const sx = 128 + (i % 3) * 24;
+              const ty = (145 - sy) + ((i % 5) - 2) * 14;
+              const tx = 360 - sx;
+              const dur = (0.52 + (i % 4) * 0.12).toFixed(2);
+              const del = (i * 0.075).toFixed(2);
+              return `<svg class="th-storm-mail" style="left:${sx}px;top:${sy}px;--tx:${tx}px;--ty:${ty}px;--dur:${dur}s;--d:${del}s" viewBox="0 0 28 20" fill="none">
+                <rect x="1" y="1" width="26" height="18" rx="3" fill="#172536" stroke="${i % 3 === 0 ? '#fbbf24' : '#22d3ee'}" stroke-width="2"/>
+                <path d="m2 3 12 9L26 3" stroke="${i % 3 === 0 ? '#fbbf24' : '#22d3ee'}" stroke-width="2"/>
+              </svg>`;
+            }).join('');
+
+            S.el('req_boom', 706, 112, 530, 455,
+              `<div class="th-wrap">
+                 <svg id="rb_crowd" class="th-crowd" viewBox="0 0 230 260" style="position:absolute;left:4px;top:16px;width:230px;height:260px;overflow:visible">
+                   ${rCrowd}
+                   <g transform="translate(88,125)">
+                     <circle cx="0" cy="-14" r="11" fill="rgba(34,211,238,.25)" stroke="#67e8f9" stroke-width="2.8"/>
+                     <path d="M-19 18c0-11 8.5-17 19-17s19 6 19 17" fill="rgba(34,211,238,.2)" stroke="#67e8f9" stroke-width="2.8" stroke-linecap="round"/>
+                   </g>
+                 </svg>
+                 <div id="rb_lbl" style="position:absolute;left:18px;top:284px;font-family:var(--mono);font-size:21px;font-weight:900;color:#67e8f9">1 人寄 1 封信</div>
+
+                 <div id="rb_storm" class="th-storm" style="position:absolute;inset:0;pointer-events:none">${rMails}</div>
+
+                 <div style="position:absolute;left:340px;top:42px;width:175px;display:flex;flex-direction:column;align-items:center">
+                   <div id="rb_sm1" class="th-smoke" style="left:45px;top:-15px;width:54px;height:54px;--d:0s"></div>
+                   <div id="rb_sm2" class="th-smoke" style="left:82px;top:-22px;width:62px;height:62px;--d:.45s"></div>
+                   <div id="rb_ring" class="th-boom-ring"></div>
+                   <svg id="rb_srv" class="th-srv" viewBox="0 0 150 185" width="128" height="158" fill="none">
+                     <rect class="th-srv-body" x="15" y="12" width="120" height="160" rx="12" fill="#102131" stroke="#34d399" stroke-width="3.5"/>
+                     <rect x="28" y="28" width="94" height="32" rx="5" fill="#09131d" stroke="#2c445c" stroke-width="2"/>
+                     <rect x="28" y="72" width="94" height="32" rx="5" fill="#09131d" stroke="#2c445c" stroke-width="2"/>
+                     <rect x="28" y="116" width="94" height="32" rx="5" fill="#09131d" stroke="#2c445c" stroke-width="2"/>
+                     <circle id="rb_l1" cx="44" cy="44" r="5" fill="#34d399"/>
+                     <circle id="rb_l2" cx="44" cy="88" r="5" fill="#34d399"/>
+                     <circle id="rb_l3" cx="44" cy="132" r="5" fill="#34d399"/>
+                     <path d="M62 44h48M62 88h48M62 132h48" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+                     <path class="th-crack" style="opacity:0;transition:opacity .25s" d="M75 14 62 56 88 78 55 120 82 170 M115 48 82 78 118 112" stroke="#fef08a" stroke-width="3.5" stroke-linecap="round"/>
+                   </svg>
+                   <div id="rb_cpu" style="margin-top:4px;font-family:var(--mono);font-size:14px;font-weight:800;color:#6ee7b7">單機 CPU 5%</div>
+                   <div id="rb_boom" class="th-tag-boom" style="margin-top:6px;font-size:14px;padding:4px 10px">💥 BOOM！單機撐爆</div>
+                 </div>
+
+                 <!-- 底部：既有登入服務通行證（講到「身份驗證」亮起） -->
+                 <div id="rb_auth" style="position:absolute;left:18px;top:350px;right:14px;display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:12px;border:1.6px solid #2a483c;background:rgba(12,32,28,.85);opacity:.22;transform:translateY(10px);transition:opacity .4s,transform .4s,box-shadow .4s">
+                   <svg viewBox="0 0 40 40" width="40" height="40" fill="none" style="flex:none">
+                     <rect x="9" y="18" width="22" height="16" rx="3.5" stroke="#34d399" stroke-width="2.4" fill="rgba(52,211,153,.16)"/>
+                     <path d="M14 18v-4.5a6 6 0 0 1 12 0V18" stroke="#34d399" stroke-width="2.4" stroke-linecap="round"/>
+                     <path d="m16 26 3 3 6-6" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                   </svg>
+                   <div>
+                     <div style="font-size:15px;font-weight:800;color:#6ee7b7">🔑 登入交給既有身份服務（免重做）</div>
+                     <div style="font-size:12.5px;color:#9fb0c0">郵件服務只需讀取已驗證的 <code style="color:#67e8f9">user_id</code> 即可知道是誰</div>
+                   </div>
+                 </div>
+               </div>`);
+            S.arrow('rb_one', [835, 240], [1055, 225], { label: '1 封信', color: 'gr', dash: 1, w: 2 });
+            S.pkt(null, null, { via: 'rb_one', color: 'gr', label: '✉️', dur: 850 });
+          },
+          cues: [
+            { on: '十億', do: S => {
+              S.del('rb_one');
+              document.getElementById('rb_crowd')?.classList.add('on');
+              document.getElementById('rb_storm')?.classList.add('on');
+              const lbl = document.getElementById('rb_lbl');
+              if (lbl) { lbl.textContent = '× 10 億人狂寄！'; lbl.style.color = '#fbbf24'; }
+              const srv = document.getElementById('rb_srv');
+              srv?.classList.add('overload');
+              ['rb_l1', 'rb_l2', 'rb_l3'].forEach(id => document.getElementById(id)?.setAttribute('fill', '#ef4444'));
+              ['rb_sm1', 'rb_sm2'].forEach(id => document.getElementById(id)?.classList.add('on'));
+              const cpu = document.getElementById('rb_cpu');
+              if (cpu) { cpu.textContent = '🔥 CPU 999% 超載！'; cpu.style.color = '#f87171'; }
+              S.after(600, () => {
+                srv?.classList.add('boom');
+                document.getElementById('rb_ring')?.classList.add('fire');
+                document.getElementById('rb_boom')?.classList.add('on');
+              });
+            }},
+            { on: '身份驗證', do: () => {
+              const a = document.getElementById('rb_auth');
+              if (a) { a.style.opacity = '1'; a.style.transform = 'none'; a.style.boxShadow = '0 0 22px rgba(52,211,153,.45)'; }
+            }}
+          ]
+        },
+        {
+          init: S => {
+            // 進入 Step 1 時將 Step 0 大劇場收斂為上方精簡摘要卡 v1，下方展開核心操作圖像卡 v2
+            S.del('req_boom'); S.del('rb_one');
             S.el('v1', 706, 100, 530, null,
-              `<div class="vh"><span>① 規模與登入範圍</span><span style="color:#64748b;font-weight:500">講到哪亮哪</span></div>
+              `<div class="vh"><span>① 規模與登入範圍</span><span style="color:#6ee7b7;font-weight:600">單機撐爆 → 分散式</span></div>
                <div class="vrow" style="grid-template-columns:1.25fr 1fr">
-                 <div class="em-vp-item em-vp-big" data-vp="billion">
+                 <div class="em-vp-item em-vp-big seen" data-vp="billion">
                    <svg viewBox="0 0 40 40" fill="none">
                      <circle cx="20" cy="13" r="6.5" stroke="#22d3ee" stroke-width="2.4" fill="rgba(34,211,238,.16)"/>
                      <path d="M8 33c0-6.2 5.4-10 12-10s12 3.8 12 10" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round" fill="rgba(34,211,238,.12)"/>
@@ -298,7 +401,7 @@
                      <div class="vs" style="text-align:left">活躍使用者帳號</div>
                    </div>
                  </div>
-                 <div class="em-vp-item em-vp-big" data-vp="auth">
+                 <div class="em-vp-item em-vp-big seen" data-vp="auth">
                    <svg viewBox="0 0 40 40" fill="none">
                      <rect x="9" y="18" width="22" height="16" rx="3.5" stroke="#34d399" stroke-width="2.3" fill="rgba(52,211,153,.14)"/>
                      <path d="M14 18v-4.5a6 6 0 0 1 12 0V18" stroke="#34d399" stroke-width="2.3" stroke-linecap="round"/>
@@ -310,16 +413,6 @@
                    </div>
                  </div>
                </div>`, 'em-vpic');
-          },
-          cues: [
-            { on: '十億', do: S => hlPic(S, 'v1', 'billion', 'hl') },
-            { on: '身份驗證', do: S => hlPic(S, 'v1', 'auth', 'hl-g') },
-            { on: '哪個使用者', do: S => hlPic(S, 'v1', ['billion', 'auth'], 'hl') }
-          ]
-        },
-        {
-          init: S => {
-            settlePic(S, 'v1');
             S.bub('ch', 'c', '應試者', '核心需要支援哪些操作？例如寄信、收信、資料夾與已讀／未讀狀態？');
             S.after(380, () => S.bub('ch', 'i', '面試官', '都要！包含寄信、收信、列出資料夾與郵件、開信，以及已讀／未讀篩選。'));
             S.el('v2', 706, 206, 530, null,
