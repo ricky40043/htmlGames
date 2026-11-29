@@ -3,16 +3,19 @@
   'use strict';
 
   const CSS = `
-    #nfxDock{position:absolute;top:14px;right:28px;z-index:42;display:flex;align-items:center;justify-content:flex-end;gap:10px;pointer-events:none;max-width:590px}
-    .nfx-card{display:flex;align-items:center;gap:10px;padding:7px 12px 7px 9px;border-radius:12px;background:rgba(11,20,31,.94);border:1.6px solid #22d3ee;box-shadow:0 8px 26px rgba(0,0,0,.55),0 0 18px rgba(34,211,238,.35);backdrop-filter:blur(6px);animation:nfxPop .36s cubic-bezier(.22,1.28,.36,1) both;transition:opacity .3s,transform .3s,border-color .3s,box-shadow .3s}
-    .nfx-card.prev{opacity:.58;transform:scale(.9);border-color:#2c445c;box-shadow:0 4px 12px rgba(0,0,0,.35)}
-    .nfx-card.t-gr{border-color:#34d399;box-shadow:0 8px 24px rgba(0,0,0,.5),0 0 18px rgba(52,211,153,.35)}
-    .nfx-card.t-am{border-color:#fbbf24;box-shadow:0 8px 24px rgba(0,0,0,.5),0 0 18px rgba(251,191,36,.35)}
-    .nfx-card.t-rd{border-color:#f87171;box-shadow:0 8px 24px rgba(0,0,0,.5),0 0 18px rgba(248,113,113,.38)}
-    .nfx-card.t-vi{border-color:#a78bfa;box-shadow:0 8px 24px rgba(0,0,0,.5),0 0 18px rgba(167,139,250,.35)}
+    #nfxDock{position:absolute;top:14px;right:28px;z-index:42;display:flex;align-items:center;justify-content:flex-end;gap:10px;pointer-events:none;max-width:600px;perspective:900px}
+    .nfx-card{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;padding:7px 12px 7px 9px;border-radius:12px;background:rgba(11,20,31,.95);border:1.8px solid #22d3ee;box-shadow:0 8px 28px rgba(0,0,0,.58),0 0 22px rgba(34,211,238,.42);backdrop-filter:blur(6px);transform-style:preserve-3d;transition:opacity .32s,transform .32s,border-color .32s,box-shadow .32s}
+    .nfx-card::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 25%,rgba(255,255,255,.26) 50%,transparent 75%);transform:translateX(-130%);pointer-events:none}
+    .nfx-card.cur::after{animation:nfxSheen .78s .1s ease-out both}
+    .nfx-card.prev{opacity:.52;transform:scale(.88);border-color:#2c445c;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+    .nfx-card.t-gr{border-color:#34d399;box-shadow:0 8px 26px rgba(0,0,0,.5),0 0 22px rgba(52,211,153,.42)}
+    .nfx-card.t-am{border-color:#fbbf24;box-shadow:0 8px 26px rgba(0,0,0,.5),0 0 22px rgba(251,191,36,.42)}
+    .nfx-card.t-rd{border-color:#f87171;box-shadow:0 8px 26px rgba(0,0,0,.5),0 0 24px rgba(248,113,113,.48)}
+    .nfx-card.t-vi{border-color:#a78bfa;box-shadow:0 8px 26px rgba(0,0,0,.5),0 0 22px rgba(167,139,250,.42)}
     .nfx-card.prev.t-gr,.nfx-card.prev.t-am,.nfx-card.prev.t-rd,.nfx-card.prev.t-vi{border-color:#2c445c;box-shadow:0 4px 12px rgba(0,0,0,.35)}
-    .nfx-ic{width:40px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:9px;background:rgba(255,255,255,.04)}
+    .nfx-ic{width:40px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:9px;background:rgba(255,255,255,.06)}
     .nfx-ic svg{width:36px;height:36px}
+    .nfx-card.cur .nfx-ic svg{animation:nfxIconPulse .65s .14s cubic-bezier(.22,1.4,.36,1) both}
     .nfx-tx{display:flex;flex-direction:column;gap:1px;min-width:0}
     .nfx-tt{font-size:14px;font-weight:800;color:#f1f5f9;white-space:nowrap;line-height:1.2}
     .nfx-sb{font-size:11.5px;color:#9fb0c0;white-space:nowrap;line-height:1.2}
@@ -21,9 +24,31 @@
     .nfx-card.t-am .nfx-tt{color:#fcd34d}
     .nfx-card.t-rd .nfx-tt{color:#fca5a5}
     .nfx-card.t-vi .nfx-tt{color:#c4b5fd}
-    @keyframes nfxPop{0%{opacity:0;transform:translateY(-8px) scale(.86)}65%{opacity:1;transform:translateY(0) scale(1.04)}100%{opacity:1;transform:translateY(0) scale(1)}}
-    @keyframes nfxSpotRing{0%{box-shadow:0 0 0 0 rgba(34,211,238,.7),0 0 22px rgba(34,211,238,.55)}100%{box-shadow:0 0 0 14px rgba(34,211,238,0),0 0 16px rgba(34,211,238,.3)}}
-    #cam .nfx-spot{outline:2px solid #22d3ee !important;outline-offset:2px;animation:nfxSpotRing .9s ease-out !important;z-index:25}
+    /* 6 種不同進場轉場特效 */
+    .nfx-card.cur.fx-flip{animation:nfxFlipY .56s cubic-bezier(.2,1.25,.35,1) both}
+    .nfx-card.cur.fx-flipx{animation:nfxFlipX .52s cubic-bezier(.2,1.22,.35,1) both}
+    .nfx-card.cur.fx-zoom{animation:nfxZoomBounce .54s cubic-bezier(.18,1.38,.32,1) both}
+    .nfx-card.cur.fx-shake{animation:nfxAlertShake .56s ease-out both}
+    .nfx-card.cur.fx-swoosh{animation:nfxSwoosh .46s cubic-bezier(.16,1.28,.3,1) both}
+    .nfx-card.cur.fx-spin{animation:nfxZoomBounce .48s cubic-bezier(.2,1.3,.35,1) both}
+    .nfx-card.cur.fx-spin .nfx-ic svg{animation:nfxSpinPop .68s cubic-bezier(.22,1.28,.36,1) both}
+    @keyframes nfxSheen{0%{transform:translateX(-130%)}100%{transform:translateX(140%)}}
+    @keyframes nfxIconPulse{0%{transform:scale(.6) rotate(-12deg)}60%{transform:scale(1.22) rotate(5deg)}100%{transform:scale(1) rotate(0)}}
+    @keyframes nfxFlipY{0%{opacity:0;transform:rotateY(-88deg) scale(.84)}55%{opacity:1;transform:rotateY(14deg) scale(1.06)}80%{transform:rotateY(-5deg) scale(.99)}100%{opacity:1;transform:rotateY(0) scale(1)}}
+    @keyframes nfxFlipX{0%{opacity:0;transform:rotateX(82deg) translateY(-10px) scale(.88)}60%{opacity:1;transform:rotateX(-12deg) scale(1.05)}100%{opacity:1;transform:rotateX(0) scale(1)}}
+    @keyframes nfxZoomBounce{0%{opacity:0;transform:scale(.38)}52%{opacity:1;transform:scale(1.14)}76%{transform:scale(.95)}100%{opacity:1;transform:scale(1)}}
+    @keyframes nfxAlertShake{0%{opacity:0;transform:scale(.75)}22%{opacity:1;transform:scale(1.08) translateX(-7px) rotate(-2deg)}42%{transform:scale(1.06) translateX(7px) rotate(2deg)}62%{transform:scale(1.03) translateX(-4px) rotate(-1deg)}82%{transform:scale(1.01) translateX(3px)}100%{opacity:1;transform:scale(1) translateX(0)}}
+    @keyframes nfxSwoosh{0%{opacity:0;transform:translateX(64px) skewX(-12deg) scale(.9)}65%{opacity:1;transform:translateX(-6px) skewX(3deg) scale(1.04)}100%{opacity:1;transform:translateX(0) skewX(0) scale(1)}}
+    @keyframes nfxSpinPop{0%{transform:scale(.5) rotate(-180deg)}65%{transform:scale(1.18) rotate(14deg)}100%{transform:scale(1) rotate(0)}}
+    /* 舞台元件 4 種吸睛追光特效 */
+    @keyframes nfxSpotZoom{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(34,211,238,.8),0 0 26px rgba(34,211,238,.6)}35%{transform:scale(1.065);box-shadow:0 0 0 10px rgba(34,211,238,.25),0 0 32px rgba(34,211,238,.65)}70%{transform:scale(.99);box-shadow:0 0 0 18px rgba(34,211,238,0),0 0 18px rgba(34,211,238,.35)}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(34,211,238,0),0 0 16px rgba(34,211,238,.25)}}
+    @keyframes nfxSpotShake{0%{transform:translateX(0) scale(1);box-shadow:0 0 0 0 rgba(248,113,113,.85)}20%{transform:translateX(-5px) scale(1.04);box-shadow:0 0 0 8px rgba(248,113,113,.35)}40%{transform:translateX(5px) scale(1.04)}60%{transform:translateX(-3px) scale(1.02);box-shadow:0 0 0 16px rgba(248,113,113,0)}80%{transform:translateX(3px)}100%{transform:translateX(0) scale(1)}}
+    @keyframes nfxSpotFlip{0%{transform:perspective(600px) rotateY(0) scale(1)}35%{transform:perspective(600px) rotateY(-12deg) scale(1.05);box-shadow:0 0 28px rgba(167,139,250,.65)}70%{transform:perspective(600px) rotateY(6deg) scale(1.02)}100%{transform:perspective(600px) rotateY(0) scale(1)}}
+    @keyframes nfxSpotAmber{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(251,191,36,.85)}40%{transform:scale(1.055);box-shadow:0 0 0 12px rgba(251,191,36,.22),0 0 30px rgba(251,191,36,.6)}100%{transform:scale(1);box-shadow:0 0 0 18px rgba(251,191,36,0),0 0 16px rgba(251,191,36,.25)}}
+    #cam .nfx-spot-zoom{outline:2.2px solid #22d3ee !important;outline-offset:2px;animation:nfxSpotZoom .95s cubic-bezier(.2,1.25,.35,1) !important;z-index:25}
+    #cam .nfx-spot-shake{outline:2.2px solid #f87171 !important;outline-offset:2px;animation:nfxSpotShake .85s ease-out !important;z-index:25}
+    #cam .nfx-spot-flip{outline:2.2px solid #a78bfa !important;outline-offset:2px;animation:nfxSpotFlip .9s ease-out !important;z-index:25}
+    #cam .nfx-spot-amber{outline:2.2px solid #fbbf24 !important;outline-offset:2px;animation:nfxSpotAmber .9s ease-out !important;z-index:25}
   `;
 
   if (!document.getElementById('emailNounFxCss')) {
@@ -139,22 +164,42 @@
     return dock;
   }
 
+  function fxFor(item) {
+    if (item.fx) return item.fx;
+    if (['billion', 'qps', 'body730', 'att1460', 'scale'].includes(item.id)) return 'fx-zoom';
+    if (['offline', 'unread', 'spam', 'lease', 'phish', 'ops'].includes(item.id)) return 'fx-shake';
+    if (['read', 'spf', 'dkim', 'dmarc', 'mime', 'bcc', 'part', 'clust', 'region', 'auth'].includes(item.id)) return 'fx-flip';
+    if (['send', 'recv', 'smtp', 'https', 'webmail', 'ws', 'queue', 'dns', 'pop', 'imap', 'device'].includes(item.id)) return 'fx-swoosh';
+    if (['retry', 'worker', 'dedup', 'poll'].includes(item.id)) return 'fx-spin';
+    return 'fx-flipx';
+  }
+
+  function spotClassFor(item) {
+    if (item.tone === 'rd') return 'nfx-spot-shake';
+    if (item.tone === 'vi') return 'nfx-spot-flip';
+    if (item.tone === 'am') return 'nfx-spot-amber';
+    return 'nfx-spot-zoom';
+  }
+
   function clearSpotlight() {
     clearTimeout(spotTimer);
-    document.querySelectorAll('#cam .nfx-spot').forEach(el => el.classList.remove('nfx-spot'));
+    document.querySelectorAll('#cam .nfx-spot-zoom, #cam .nfx-spot-shake, #cam .nfx-spot-flip, #cam .nfx-spot-amber')
+      .forEach(el => el.classList.remove('nfx-spot-zoom', 'nfx-spot-shake', 'nfx-spot-flip', 'nfx-spot-amber'));
   }
 
   function spotlightStage(item) {
     clearSpotlight();
     const cam = document.getElementById('cam');
     if (!cam || !item.match?.length) return;
+    const cls = spotClassFor(item);
     const candidates = [...cam.querySelectorAll('.box, .em-q, .em-ent, .em-barw, .em-vpic, .em-lsm-row, .tbl tbody tr')];
     for (const kw of item.match) {
       const lower = kw.toLowerCase();
       const hit = candidates.find(el => !el.classList.contains('gone') && el.textContent.toLowerCase().includes(lower));
       if (hit) {
-        hit.classList.add('nfx-spot');
-        spotTimer = setTimeout(() => hit.classList.remove('nfx-spot'), 1400);
+        void hit.offsetWidth;
+        hit.classList.add(cls);
+        spotTimer = setTimeout(() => hit.classList.remove(cls), 1400);
         return;
       }
     }
@@ -166,7 +211,8 @@
     const recent = shownCards.slice(-3);
     dock.innerHTML = recent.map((item, i) => {
       const isCur = i === recent.length - 1;
-      return `<div class="nfx-card t-${item.tone}${isCur ? '' : ' prev'}">
+      const fx = isCur ? ' cur ' + fxFor(item) : ' prev';
+      return `<div class="nfx-card t-${item.tone}${fx}">
         <div class="nfx-ic">${SVG[item.icon] || SVG.gear}</div>
         <div class="nfx-tx">
           <div class="nfx-tt">${item.title}</div>
