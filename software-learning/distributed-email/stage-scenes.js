@@ -70,6 +70,26 @@
     .em-barw .bt{display:flex;justify-content:space-between;font-size:15px;margin-bottom:6px}
     .em-barw .tr{height:16px;background:#091018;border-radius:8px;overflow:hidden}
     .em-barw .tr i{display:block;height:100%;border-radius:8px;transition:width .9s ease}
+    .em-vpic{border:1.5px solid #294158;border-radius:12px;background:rgba(14,24,36,.92);padding:8px 11px;display:flex;flex-direction:column;gap:6px;transition:border-color .35s,box-shadow .35s}
+    .em-vpic .vh{font-size:13px;font-weight:700;color:#7dd3fc;letter-spacing:.4px;display:flex;justify-content:space-between;align-items:center}
+    .em-vpic .vrow{display:grid;gap:8px;align-items:stretch}
+    .em-vp-item{position:relative;border:1.5px solid #24384c;border-radius:10px;background:rgba(10,18,28,.85);padding:7px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;opacity:.52;transform:scale(.96);transition:opacity .32s,transform .32s,border-color .32s,box-shadow .32s,background .32s}
+    .em-vp-item.seen{opacity:.9;transform:scale(1);border-color:#33506b}
+    .em-vp-item.hl{opacity:1;transform:scale(1.05);border-color:#22d3ee;background:rgba(14,52,70,.85);box-shadow:0 0 0 1.5px #22d3ee,0 0 18px rgba(34,211,238,.45);z-index:2}
+    .em-vp-item.hl-g{opacity:1;transform:scale(1.05);border-color:#34d399;background:rgba(14,58,44,.85);box-shadow:0 0 0 1.5px #34d399,0 0 18px rgba(52,211,153,.45);z-index:2}
+    .em-vp-item.hl-a{opacity:1;transform:scale(1.05);border-color:#fbbf24;background:rgba(66,46,12,.85);box-shadow:0 0 0 1.5px #fbbf24,0 0 18px rgba(251,191,36,.45);z-index:2}
+    .em-vp-item.hl-v{opacity:1;transform:scale(1.05);border-color:#a78bfa;background:rgba(44,28,74,.85);box-shadow:0 0 0 1.5px #a78bfa,0 0 18px rgba(167,139,250,.45);z-index:2}
+    .em-vp-item svg{width:34px;height:34px;flex:none}
+    .em-vp-item .vl{font-size:12.5px;font-weight:700;color:#e6edf3;line-height:1.2;text-align:center}
+    .em-vp-item .vs{font-size:11px;color:#9fb0c0;line-height:1.2;text-align:center}
+    .em-vp-big{flex-direction:row;gap:10px;padding:8px 12px}
+    .em-vp-big svg{width:40px;height:40px}
+    .em-vp-big .vnum{font-size:24px;font-weight:800;color:#22d3ee;font-family:var(--mono);letter-spacing:.5px;line-height:1.1}
+    .em-vp-flow{display:flex;align-items:center;justify-content:space-between;gap:6px}
+    .em-vp-flow .em-vp-item{flex:1;padding:6px 5px}
+    .em-vp-arr{display:flex;flex-direction:column;align-items:center;gap:2px;font-family:var(--mono);font-size:11px;font-weight:700;color:#64748b;transition:color .3s,transform .3s}
+    .em-vp-arr.hl{color:#22d3ee;transform:scale(1.1)}
+    .em-vp-arr.hl-g{color:#34d399;transform:scale(1.1)}
   `;
 
   if (!document.getElementById('emailCustomSceneCss')) {
@@ -109,6 +129,28 @@
   const envelope = '<svg class="em-envelope" aria-hidden="true" viewBox="0 0 26 20"><rect x="1" y="2" width="24" height="16" rx="2.5" fill="#0b1721" stroke="currentColor" stroke-width="2"/><path d="m2 4 11 8L24 4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   function sendMail(S, path, color = 'cy', reverse = false, done) {
     S.pkt(null, null, { via: path, color, rev: reverse, label: envelope, dur: 850, done });
+  }
+  function hlPic(S, cardId, keys, cls = 'hl') {
+    const el = S.$(cardId);
+    if (!el) return;
+    const set = new Set([].concat(keys));
+    el.querySelectorAll('[data-vp]').forEach(n => {
+      const was = n.classList.contains('hl') || n.classList.contains('hl-g') || n.classList.contains('hl-a') || n.classList.contains('hl-v');
+      n.classList.remove('hl', 'hl-g', 'hl-a', 'hl-v');
+      if (set.has(n.dataset.vp)) {
+        n.classList.add(cls, 'seen');
+      } else if (was) {
+        n.classList.add('seen');
+      }
+    });
+  }
+  function settlePic(S, cardId) {
+    const el = S.$(cardId);
+    if (!el) return;
+    el.querySelectorAll('[data-vp]').forEach(n => {
+      n.classList.remove('hl', 'hl-g', 'hl-a', 'hl-v');
+      n.classList.add('seen');
+    });
   }
 
   function drawStorageLayer(S, x, y, w, h, prefix = 'st') {
@@ -151,33 +193,211 @@
   }
 
   window.EMAIL_CUSTOM_SCENES = {
-    /* ==================== 第 1 章：面試問答（對話泡泡） ==================== */
+    /* ==================== 第 1 章：面試問答（對話泡泡 + 圖像化需求卡） ==================== */
     requirements: {
       steps: [
-        S => {
-          S.chat('ch', 60, 118, 690, 490);
-          S.bub('ch', 'c', '應試者', '請問這個 Email 服務預計有多少使用者？登入驗證需要一起設計嗎？');
-          S.after(450, () => S.bub('ch', 'i', '面試官', '大約 <b>10 億個活躍帳號</b>。身份驗證沿用既有服務，設計時先聚焦郵件本身。'));
-          S.box('s1', 800, 128, 420, 92, { icon: 'users', t: '規模：10 億個帳號', s: '登入交給既有服務，請求帶驗證後身份', row: 1, k: 'core' });
+        {
+          init: S => {
+            S.chat('ch', 48, 116, 636, 446);
+            S.bub('ch', 'c', '應試者', '請問這個 Email 服務預計有多少使用者？登入驗證需要一起設計嗎？');
+            S.after(420, () => S.bub('ch', 'i', '面試官', '大約 <b>10 億個活躍帳號</b>。身份驗證沿用既有服務，設計時先聚焦郵件本身。'));
+            S.el('v1', 706, 100, 530, null,
+              `<div class="vh"><span>① 規模與登入範圍</span><span style="color:#64748b;font-weight:500">講到哪亮哪</span></div>
+               <div class="vrow" style="grid-template-columns:1.25fr 1fr">
+                 <div class="em-vp-item em-vp-big" data-vp="billion">
+                   <svg viewBox="0 0 40 40" fill="none">
+                     <circle cx="20" cy="13" r="6.5" stroke="#22d3ee" stroke-width="2.4" fill="rgba(34,211,238,.16)"/>
+                     <path d="M8 33c0-6.2 5.4-10 12-10s12 3.8 12 10" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round" fill="rgba(34,211,238,.12)"/>
+                   </svg>
+                   <div>
+                     <div class="vnum">× 10 億</div>
+                     <div class="vs" style="text-align:left">活躍使用者帳號</div>
+                   </div>
+                 </div>
+                 <div class="em-vp-item em-vp-big" data-vp="auth">
+                   <svg viewBox="0 0 40 40" fill="none">
+                     <rect x="9" y="18" width="22" height="16" rx="3.5" stroke="#34d399" stroke-width="2.3" fill="rgba(52,211,153,.14)"/>
+                     <path d="M14 18v-4.5a6 6 0 0 1 12 0V18" stroke="#34d399" stroke-width="2.3" stroke-linecap="round"/>
+                     <path d="m16 26 3 3 6-6" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                   </svg>
+                   <div>
+                     <div class="vl" style="text-align:left">既有登入服務</div>
+                     <div class="vs" style="text-align:left">請求帶入 user_id</div>
+                   </div>
+                 </div>
+               </div>`, 'em-vpic');
+          },
+          cues: [
+            { on: '十億', do: S => hlPic(S, 'v1', 'billion', 'hl') },
+            { on: '身份驗證', do: S => hlPic(S, 'v1', 'auth', 'hl-g') },
+            { on: '哪個使用者', do: S => hlPic(S, 'v1', ['billion', 'auth'], 'hl') }
+          ]
         },
-        S => {
-          S.bub('ch', 'c', '應試者', '核心需要支援哪些操作？例如寄信、收信、資料夾與已讀／未讀狀態？');
-          S.after(400, () => S.bub('ch', 'i', '面試官', '都要！包含寄信、收信、列出資料夾與郵件、開信，以及已讀／未讀篩選。'));
-          S.box('s2', 800, 236, 420, 92, { icon: 'folder', t: '收發、資料夾與狀態', s: '寄信／收信／列表／已讀未讀／跨裝置', row: 1, k: 'svc' });
+        {
+          init: S => {
+            settlePic(S, 'v1');
+            S.bub('ch', 'c', '應試者', '核心需要支援哪些操作？例如寄信、收信、資料夾與已讀／未讀狀態？');
+            S.after(380, () => S.bub('ch', 'i', '面試官', '都要！包含寄信、收信、列出資料夾與郵件、開信，以及已讀／未讀篩選。'));
+            S.el('v2', 706, 206, 530, null,
+              `<div class="vh"><span>② 核心信箱操作</span><span style="color:#64748b;font-weight:500">收發・資料夾・已讀／未讀・跨裝置</span></div>
+               <div class="vrow" style="grid-template-columns:repeat(6,1fr)">
+                 <div class="em-vp-item" data-vp="send">
+                   <svg viewBox="0 0 36 36" fill="none">
+                     <rect x="4" y="10" width="21" height="15" rx="2.5" stroke="#22d3ee" stroke-width="2" fill="rgba(34,211,238,.12)"/>
+                     <path d="m5 11.5 9.5 7 9.5-7" stroke="#22d3ee" stroke-width="1.9" stroke-linejoin="round"/>
+                     <path d="M25 18h8m0 0-3.2-3.2M33 18l-3.2 3.2" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                   </svg>
+                   <div class="vl">寄信</div>
+                 </div>
+                 <div class="em-vp-item" data-vp="recv">
+                   <svg viewBox="0 0 36 36" fill="none">
+                     <path d="M18 4v9m0 0-3.5-3.5M18 13l3.5-3.5" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                     <path d="M6 17h24l2 12H4l2-12Z" stroke="#60a5fa" stroke-width="2" fill="rgba(96,165,250,.14)" stroke-linejoin="round"/>
+                     <path d="M5 23h7l2 3h8l2-3h7" stroke="#60a5fa" stroke-width="1.8" stroke-linejoin="round"/>
+                   </svg>
+                   <div class="vl">收信</div>
+                 </div>
+                 <div class="em-vp-item" data-vp="folder">
+                   <svg viewBox="0 0 36 36" fill="none">
+                     <path d="M5 11a2.5 2.5 0 0 1 2.5-2.5H15l2.5 3h11A2.5 2.5 0 0 1 31 14v13a2.5 2.5 0 0 1-2.5 2.5h-21A2.5 2.5 0 0 1 5 27V11Z" stroke="#fbbf24" stroke-width="2" fill="rgba(251,191,36,.13)"/>
+                     <path d="M11 19h14M11 23.5h9" stroke="#fde68a" stroke-width="2" stroke-linecap="round"/>
+                   </svg>
+                   <div class="vl">資料夾</div>
+                 </div>
+                 <div class="em-vp-item" data-vp="read">
+                   <svg viewBox="0 0 36 36" fill="none">
+                     <path d="M5 15.5 18 7l13 8.5" stroke="#34d399" stroke-width="2" stroke-linejoin="round"/>
+                     <rect x="10" y="10.5" width="16" height="11" rx="1.5" fill="#e2e8f0" stroke="#34d399" stroke-width="1.4"/>
+                     <path d="M13 14.5h10M13 17.5h7" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round"/>
+                     <path d="M5 15.5V29a2 2 0 0 0 2 2h22a2 2 0 0 0 2-2V15.5l-13 8-13-8Z" stroke="#34d399" stroke-width="2" fill="rgba(16,52,44,.9)" stroke-linejoin="round"/>
+                   </svg>
+                   <div class="vl" style="color:#34d399">已讀</div>
+                   <div class="vs">已打開</div>
+                 </div>
+                 <div class="em-vp-item" data-vp="unread">
+                   <svg viewBox="0 0 36 36" fill="none">
+                     <rect x="5" y="11" width="26" height="18" rx="2.5" stroke="#f87171" stroke-width="2.1" fill="rgba(248,113,113,.15)"/>
+                     <path d="m6 12.5 12 9 12-9" stroke="#f87171" stroke-width="2" stroke-linejoin="round"/>
+                     <circle cx="30" cy="10" r="4.5" fill="#ef4444" stroke="#0b1016" stroke-width="1.6"/>
+                   </svg>
+                   <div class="vl" style="color:#fca5a5">未讀</div>
+                   <div class="vs">未打開</div>
+                 </div>
+                 <div class="em-vp-item" data-vp="device">
+                   <svg viewBox="0 0 36 36" fill="none">
+                     <rect x="4" y="8" width="18" height="13" rx="2" stroke="#a78bfa" stroke-width="2" fill="rgba(167,139,250,.14)"/>
+                     <path d="M9 24h8" stroke="#a78bfa" stroke-width="2" stroke-linecap="round"/>
+                     <rect x="23" y="13" width="9" height="16" rx="2" stroke="#22d3ee" stroke-width="2" fill="rgba(34,211,238,.16)"/>
+                     <circle cx="27.5" cy="26" r="1" fill="#22d3ee"/>
+                   </svg>
+                   <div class="vl">跨裝置</div>
+                 </div>
+               </div>`, 'em-vpic');
+          },
+          cues: [
+            { on: '寄信', do: S => hlPic(S, 'v2', 'send', 'hl') },
+            { on: '收信', do: S => hlPic(S, 'v2', 'recv', 'hl') },
+            { on: '資料夾', do: S => hlPic(S, 'v2', 'folder', 'hl-a') },
+            { on: '開一封信', do: S => hlPic(S, 'v2', 'read', 'hl-g') },
+            { on: '已讀', do: S => hlPic(S, 'v2', 'read', 'hl-g') },
+            { on: '未讀', do: S => hlPic(S, 'v2', 'unread', 'hl-a') },
+            { on: '手機', do: S => hlPic(S, 'v2', 'device', 'hl-v') }
+          ]
         },
-        S => {
-          S.bub('ch', 'c', '應試者', '需要支援全文搜尋、附件、反垃圾郵件與防毒掃描嗎？');
-          S.after(400, () => S.bub('ch', 'i', '面試官', '需要：依主旨／寄件者／正文搜尋，支援附件與垃圾信／病毒保護。'));
-          S.box('s3', 800, 344, 420, 92, { icon: 'vpn', t: '搜尋、附件與郵件保護', s: '各自有獨立處理路徑，不卡住主流程', row: 1, k: 'vi' });
+        {
+          init: S => {
+            settlePic(S, 'v2');
+            S.bub('ch', 'c', '應試者', '需要支援全文搜尋、附件、反垃圾郵件與防毒掃描嗎？');
+            S.after(380, () => S.bub('ch', 'i', '面試官', '需要：依主旨／寄件者／正文搜尋，支援附件與垃圾信／病毒保護。'));
+            S.el('v3', 706, 344, 530, null,
+              `<div class="vh"><span>③ 進階與耗時功能（各自獨立路徑）</span></div>
+               <div class="vrow" style="grid-template-columns:repeat(3,1fr)">
+                 <div class="em-vp-item" data-vp="search">
+                   <svg viewBox="0 0 36 36" fill="none">
+                     <circle cx="16" cy="16" r="8.5" stroke="#22d3ee" stroke-width="2.3" fill="rgba(34,211,238,.12)"/>
+                     <path d="m22.5 22.5 7.5 7.5" stroke="#22d3ee" stroke-width="2.8" stroke-linecap="round"/>
+                     <path d="M12.5 15.5h7M12.5 18.5h4.5" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round"/>
+                   </svg>
+                   <div class="vl">全文搜尋</div>
+                   <div class="vs">主旨／寄件者／正文</div>
+                 </div>
+                 <div class="em-vp-item" data-vp="attach">
+                   <svg viewBox="0 0 36 36" fill="none">
+                     <path d="M23.5 13.5 14 23a4 4 0 0 1-5.6-5.6l10.5-10.5a6 6 0 0 1 8.5 8.5L16.5 26.3a2.2 2.2 0 0 1-3.1-3.1l9-9" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                   </svg>
+                   <div class="vl">附件檔案</div>
+                   <div class="vs">PDF／圖片／大檔</div>
+                 </div>
+                 <div class="em-vp-item" data-vp="protect">
+                   <svg viewBox="0 0 36 36" fill="none">
+                     <path d="M18 5 7 9.5v8.2c0 6.8 4.6 12.1 11 14.3 6.4-2.2 11-7.5 11-14.3V9.5L18 5Z" stroke="#a78bfa" stroke-width="2.2" fill="rgba(167,139,250,.15)" stroke-linejoin="round"/>
+                     <path d="m13.5 18 3.2 3.2 6.3-6.5" stroke="#34d399" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+                   </svg>
+                   <div class="vl">反垃圾＆防毒</div>
+                   <div class="vs">過濾垃圾信與惡意檔</div>
+                 </div>
+               </div>`, 'em-vpic');
+          },
+          cues: [
+            { on: '搜尋', do: S => hlPic(S, 'v3', 'search', 'hl') },
+            { on: '附件', do: S => hlPic(S, 'v3', 'attach', 'hl-a') },
+            { on: '垃圾郵件', do: S => hlPic(S, 'v3', 'protect', 'hl-v') },
+            { on: '惡意內容', do: S => hlPic(S, 'v3', 'protect', 'hl-v') }
+          ]
         },
-        S => {
-          S.bub('ch', 'c', '應試者', '主要客戶端是 Webmail 嗎？跨網域投遞還是走 SMTP？');
-          S.after(400, () => S.bub('ch', 'i', '面試官', '對，前端以 Webmail（HTTPS）為主；跨網域伺服器交接沿用 SMTP。'));
-          S.box('s4', 800, 452, 420, 92, { icon: 'cloud', t: 'Webmail (HTTPS) + SMTP', s: '瀏覽器走 REST API，伺服器間走 SMTP', row: 1, k: 'ok' });
+        {
+          init: S => {
+            settlePic(S, 'v3');
+            S.bub('ch', 'c', '應試者', '主要客戶端是 Webmail 嗎？跨網域投遞還是走 SMTP？');
+            S.after(380, () => S.bub('ch', 'i', '面試官', '對，前端以 Webmail（HTTPS）為主；跨網域伺服器交接沿用 SMTP。'));
+            S.el('v4', 706, 466, 530, null,
+              `<div class="vh"><span>④ 客戶端與跨網域協定</span></div>
+               <div class="em-vp-flow">
+                 <div class="em-vp-item" data-vp="webmail">
+                   <svg viewBox="0 0 36 36" fill="none">
+                     <rect x="4" y="7" width="28" height="22" rx="3" stroke="#22d3ee" stroke-width="2" fill="rgba(34,211,238,.12)"/>
+                     <path d="M4 13h28" stroke="#22d3ee" stroke-width="1.8"/>
+                     <circle cx="8" cy="10" r="1.2" fill="#f87171"/><circle cx="11.5" cy="10" r="1.2" fill="#fbbf24"/><circle cx="15" cy="10" r="1.2" fill="#34d399"/>
+                   </svg>
+                   <div class="vl">Webmail</div>
+                 </div>
+                 <div class="em-vp-arr" data-vp="https"><span>🔒 HTTPS</span><span>───▶</span></div>
+                 <div class="em-vp-item" data-vp="our">
+                   <svg viewBox="0 0 36 36" fill="none">
+                     <rect x="7" y="6" width="22" height="10" rx="2.5" stroke="#60a5fa" stroke-width="2" fill="rgba(96,165,250,.15)"/>
+                     <rect x="7" y="20" width="22" height="10" rx="2.5" stroke="#60a5fa" stroke-width="2" fill="rgba(96,165,250,.15)"/>
+                     <circle cx="12" cy="11" r="1.4" fill="#34d399"/><circle cx="12" cy="25" r="1.4" fill="#34d399"/>
+                   </svg>
+                   <div class="vl">我方服務</div>
+                 </div>
+                 <div class="em-vp-arr" data-vp="smtp"><span>✉️ SMTP</span><span>───▶</span></div>
+                 <div class="em-vp-item" data-vp="ext">
+                   <svg viewBox="0 0 36 36" fill="none">
+                     <circle cx="18" cy="18" r="11" stroke="#34d399" stroke-width="2" fill="rgba(52,211,153,.12)"/>
+                     <ellipse cx="18" cy="18" rx="5" ry="11" stroke="#34d399" stroke-width="1.6"/>
+                     <path d="M7.5 18h21" stroke="#34d399" stroke-width="1.6"/>
+                   </svg>
+                   <div class="vl">外站網域</div>
+                 </div>
+               </div>`, 'em-vpic');
+          },
+          cues: [
+            { on: 'Webmail', do: S => hlPic(S, 'v4', 'webmail', 'hl') },
+            { on: 'HTTPS', do: S => hlPic(S, 'v4', ['webmail', 'https', 'our'], 'hl') },
+            { on: 'SMTP', do: S => hlPic(S, 'v4', ['our', 'smtp', 'ext'], 'hl-g') }
+          ]
         },
-        S => {
-          S.glow(['s1', 's2', 's3', 's4'], 'glow');
-          banner(S, 'bn', 60, 565, 1160, '💡 先把「列最新信、開單封、搜舊信、大附件」的頻率與延遲分開，後面才不會全部硬塞同一張表。', 'ok');
+        {
+          init: S => {
+            settlePic(S, 'v4');
+            banner(S, 'bn', 48, 598, 1188, '💡 把「列最新郵件、讀單封、搜多年舊信與附件」的頻率與延遲分開，後面才不會對所有操作硬套同一個儲存模型。', 'ok');
+          },
+          cues: [
+            { on: '最新郵件', do: S => hlPic(S, 'v2', 'folder', 'hl-a') },
+            { on: '讀單封', do: S => hlPic(S, 'v2', 'read', 'hl-g') },
+            { on: '附件', do: S => { settlePic(S, 'v2'); hlPic(S, 'v3', ['search', 'attach'], 'hl'); } },
+            { on: '儲存模型', do: S => { settlePic(S, 'v3'); S.glow('bn', 'glow-g'); } }
+          ]
         }
       ]
     },
