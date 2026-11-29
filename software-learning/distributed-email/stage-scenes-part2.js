@@ -16,88 +16,207 @@
     S.el(id, x, y, w, null, html, 'em-banner ' + cls);
 
   Object.assign(SC, {
-    /* ==================== 序章：這堂課要設計什麼？（斷線火花反彈＋耐久佇列重試演出） ==================== */
+    /* ==================== 序章：這堂課要設計什麼？（無方格電影級物理劇場） ==================== */
     brief: {
       steps: [
         {
           init: S => {
-            S.box('w', 55, 192, 215, 98, { icon: 'user', t: '寄件者', s: '撰寫附合約的信', row: 1, k: 'core' });
-            S.glow('w', 'glow');
+            // 無方格純插畫：左邊寄件者小人、中間雲端中心、右邊收件者手機
+            S.el('th_sender', 90, 215, 130, 175,
+              `<div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+                 <svg viewBox="0 0 80 96" width="84" height="100" fill="none">
+                   <circle cx="40" cy="24" r="15" stroke="#22d3ee" stroke-width="3.2" fill="rgba(34,211,238,.16)"/>
+                   <path d="M14 82c0-16 11-26 26-26s26 10 26 26" stroke="#22d3ee" stroke-width="3.2" stroke-linecap="round" fill="rgba(34,211,238,.12)"/>
+                   <rect x="48" y="48" width="26" height="18" rx="3" fill="#0e1e2e" stroke="#fbbf24" stroke-width="2.4"/>
+                   <path d="m50 50 11 8 11-8" stroke="#fbbf24" stroke-width="2"/>
+                 </svg>
+                 <div style="font-size:17px;font-weight:800;color:#e6edf3">寄件者</div>
+                 <div style="font-size:12.5px;color:#9fb0c0">附合約的信</div>
+               </div>`);
           },
           cues: [
             { on: '按下寄送', do: S => {
-              S.unglow('w');
-              S.box('svc', 410, 178, 320, 126, { icon: 'cloud', t: '分散式郵件服務', s: '先耐久保存 → 立即回應成功', row: 1, k: 'vi' });
-              S.arrow('a1', 'w@r', 'svc@l', { label: '✉️ 提交合約信', color: 'cy' });
-              S.pkt('w', 'svc', { via: 'a1', color: 'cy', label: '✉️', dur: 650, done: () => {
-                S.glow('svc', 'glow-g');
-                S.pkt('svc', 'w', { via: 'a1', rev: true, color: 'gr', label: '✓ 已受理', dur: 550 });
+              S.el('th_cloud', 500, 195, 250, 195,
+                `<div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+                   <svg viewBox="0 0 140 100" width="144" height="104" fill="none">
+                     <path d="M36 82h72a22 22 0 0 0 4-43.6A30 30 0 0 0 54 28a21 21 0 0 0-18 54Z" stroke="#a78bfa" stroke-width="3.2" fill="rgba(167,139,250,.15)" stroke-linejoin="round"/>
+                     <rect x="52" y="46" width="36" height="24" rx="4" stroke="#22d3ee" stroke-width="2.4" fill="#0c1824"/>
+                     <path d="m54 48 16 11 16-11" stroke="#22d3ee" stroke-width="2"/>
+                   </svg>
+                   <div style="font-size:17px;font-weight:800;color:#c4b5fd">分散式郵件服務</div>
+                   <div id="th_ack" style="font-size:12.5px;color:#6ee7b7;opacity:0;transition:opacity .35s">✓ 先耐久保存・立即回應</div>
+                 </div>`);
+              S.arrow('a1', [220, 278], [510, 278], { label: '✉️ 送出合約信', color: 'cy', w: 2.6 });
+              S.pkt(null, null, { via: 'a1', color: 'cy', label: '✉️', dur: 650, done: () => {
+                const ack = document.getElementById('th_ack'); if (ack) ack.style.opacity = '1';
+                S.pkt(null, null, { via: 'a1', rev: true, color: 'gr', label: '✓ 已受理', dur: 520 });
               }});
             }},
             { on: '可是收件方可能離線', do: S => {
-              S.unglow('svc');
-              S.box('r', 915, 192, 300, 98, { icon: 'phone', t: '收件者／外站主機', s: '訊號歸零・暫無法接手', row: 1, k: 'warn' });
-              S.arrow('a2', 'svc@r', 'r@l', { label: '嘗試投遞', color: 'rd', dash: 1 });
-              // 信封飛到一半撞上斷線火花反彈回來！
-              S.pkt('svc', 'r', { via: 'a2', color: 'am', label: '✉️', dur: 520, done: () => {
-                S.el('zap', 792, 214, 54, 54, '⚡', 'em-spark');
-                S.add('r', 'em-dead');
-                S.stamp('off', 1020, 128, '斷線失聯', 'rd');
-                // 反彈回郵件服務並進入耐久重試佇列
-                S.pkt('r', 'svc', { via: 'a2', rev: true, color: 'rd', label: '↩ 撞壁反彈', dur: 600, done: () => {
-                  S.el('r_badge', 455, 318, null, null,
-                    `<svg viewBox="0 0 24 24" fill="none"><path d="M20 12a8 8 0 1 1-2.3-5.7" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/><path d="M20 4v5h-5" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>已安全停放耐久佇列・自動重試中`,
+              S.el('th_recv', 1005, 205, 165, 185,
+                `<div id="th_phone_wrap" style="display:flex;flex-direction:column;align-items:center;gap:6px;transition:filter .35s">
+                   <svg viewBox="0 0 80 100" width="82" height="102" fill="none">
+                     <rect x="16" y="8" width="48" height="84" rx="10" stroke="#60a5fa" stroke-width="3.2" fill="#0d1926"/>
+                     <rect x="23" y="18" width="34" height="58" rx="3" fill="#132436"/>
+                     <circle cx="40" cy="83" r="3" fill="#60a5fa"/>
+                     <g id="th_sig_bad" style="opacity:0;transition:opacity .3s">
+                       <path d="M30 37 50 57M50 37 30 57" stroke="#f87171" stroke-width="4" stroke-linecap="round"/>
+                     </g>
+                     <g id="th_sig_ok" style="opacity:0;transition:opacity .3s">
+                       <path d="m29 48 8 8 15-16" stroke="#34d399" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                     </g>
+                   </svg>
+                   <div style="font-size:17px;font-weight:800;color:#e6edf3">收件者／外站</div>
+                   <div id="th_r_sub" style="font-size:12.5px;color:#fca5a5">⚡ 斷線失聯中</div>
+                 </div>`);
+              S.arrow('a2', [740, 278], [1015, 278], { label: '嘗試投遞', color: 'rd', dash: 1, w: 2.5 });
+              S.pkt(null, null, { via: 'a2', color: 'am', label: '✉️', dur: 520, done: () => {
+                S.el('zap', 852, 250, 54, 54, '⚡', 'em-spark');
+                document.getElementById('th_phone_wrap')?.classList.add('em-dead');
+                const sb = document.getElementById('th_sig_bad'); if (sb) sb.style.opacity = '1';
+                S.pkt(null, null, { via: 'a2', rev: true, color: 'rd', label: '↩ 撞壁反彈', dur: 600, done: () => {
+                  S.el('r_badge', 485, 396, null, null,
+                    `<svg viewBox="0 0 24 24" fill="none"><path d="M20 12a8 8 0 1 1-2.3-5.7" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/><path d="M20 4v5h-5" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>安全停放耐久佇列・自動重試`,
                     'em-retry-badge');
-                  S.glow('svc', 'glow-a');
                 }});
               }});
             }},
             { on: '安全送到下一站', do: S => {
-              S.hide('zap'); S.hide('off'); S.hide('r_badge');
-              S.rem('r', 'em-dead');
+              S.hide('zap'); S.hide('r_badge');
+              document.getElementById('th_phone_wrap')?.classList.remove('em-dead');
+              const sb = document.getElementById('th_sig_bad'); if (sb) sb.style.opacity = '0';
               S.del('a2');
-              S.arrow('a2_ok', 'svc@r', 'r@l', { label: '✓ 恢復後安全送達', color: 'gr', dash: 0 });
-              S.pkt('svc', 'r', { via: 'a2_ok', color: 'gr', label: '✉️', dur: 680, done: () => {
-                S.glow('r', 'glow-g');
-                S.glow('svc', 'glow-g');
+              S.arrow('a2_ok', [740, 278], [1015, 278], { label: '✓ 恢復後安全送達', color: 'gr', w: 2.8 });
+              S.pkt(null, null, { via: 'a2_ok', color: 'gr', label: '✉️', dur: 680, done: () => {
+                const so = document.getElementById('th_sig_ok'); if (so) so.style.opacity = '1';
+                const rs = document.getElementById('th_r_sub'); if (rs) { rs.style.color = '#6ee7b7'; rs.textContent = '📩 已安全收到合約信！'; }
               }});
             }}
           ]
         },
         {
           init: S => {
-            S.unglow(['w', 'svc', 'r']);
-            S.hide('off'); S.hide('zap'); S.hide('r_badge');
-            S.rem('r', 'em-dead');
-            S.table('t_p', 120, 355, {
-              title: '圖 8.1｜書中引述的大型郵件供應商歷史規模', w: 1040, size: 15,
-              cols: ['郵件服務', '核心場景', '書中歷史參考規模'],
-              rows: [
-                ['Gmail', '十億級 Webmail、多裝置同步、全文搜尋', '逾 18 億活躍使用者（2020 年例）'],
-                ['Outlook.com', '企業與個人信箱、ActiveSync 同步', '逾 4 億活躍使用者'],
-                ['Yahoo Mail', '大型雲端郵件服務', '圖 8.1 第三個代表範例']
-              ]
-            });
+            // 清場演出：1 個人寄信給單機 Server → 突然 ×10 億人海信封暴雨把 Server 撐爆！
+            ['th_sender', 'th_cloud', 'th_recv', 'zap', 'r_badge', 'a1', 'a2', 'a2_ok'].forEach(id => S.del(id));
+
+            // 產生 24 個發光小人海 SVG（預設隱藏，講到「十億」瞬間裂變湧出！）
+            const crowdCoords = [
+              [65,160],[120,145],[175,155],[230,142],[285,158],
+              [42,220],[95,212],[210,210],[268,218],[320,212],
+              [55,288],[110,296],[205,292],[260,286],[315,294],
+              [70,355],[130,362],[190,354],[248,360],[305,352]
+            ];
+            const crowdSvg = crowdCoords.map(([cx, cy], i) =>
+              `<g transform="translate(${cx},${cy})"><g class="th-crowd-dot" style="--d:${(i * 0.03).toFixed(2)}s">
+                 <circle cx="0" cy="-10" r="7" fill="rgba(34,211,238,.28)" stroke="#22d3ee" stroke-width="2.2"/>
+                 <path d="M-12 11c0-7 5.5-11 12-11s12 4 12 11" fill="rgba(34,211,238,.2)" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round"/>
+               </g></g>`).join('');
+
+            // 產生 14 封暴雨信封（從左邊人海狂射向單機 Server）
+            const stormMails = Array.from({ length: 14 }, (_, i) => {
+              const sy = 155 + (i % 7) * 34;
+              const sx = 240 + (i % 3) * 35;
+              const ty = (270 - sy) + ((i % 5) - 2) * 18;
+              const tx = 860 - sx;
+              const dur = (0.58 + (i % 4) * 0.14).toFixed(2);
+              const del = (i * 0.08).toFixed(2);
+              return `<svg class="th-storm-mail" style="left:${sx}px;top:${sy}px;--tx:${tx}px;--ty:${ty}px;--dur:${dur}s;--d:${del}s" viewBox="0 0 28 20" fill="none">
+                <rect x="1" y="1" width="26" height="18" rx="3" fill="#172536" stroke="${i % 3 === 0 ? '#fbbf24' : '#22d3ee'}" stroke-width="2"/>
+                <path d="m2 3 12 9L26 3" stroke="${i % 3 === 0 ? '#fbbf24' : '#22d3ee'}" stroke-width="2"/>
+              </svg>`;
+            }).join('');
+
+            S.el('th_boom_scene', 0, 0, 1280, 620,
+              `<div class="th-wrap">
+                 <svg id="th_crowd" class="th-crowd" viewBox="0 0 420 440" style="position:absolute;left:24px;top:92px;width:420px;height:440px;overflow:visible">
+                   ${crowdSvg}
+                   <!-- 中央最初的 1 個人 -->
+                   <g transform="translate(155,252)">
+                     <circle cx="0" cy="-16" r="13" fill="rgba(34,211,238,.25)" stroke="#67e8f9" stroke-width="3"/>
+                     <path d="M-22 22c0-13 10-20 22-20s22 7 22 20" fill="rgba(34,211,238,.2)" stroke="#67e8f9" stroke-width="3" stroke-linecap="round"/>
+                   </g>
+                 </svg>
+                 <div id="th_mult" style="position:absolute;left:95px;top:475px;font-family:var(--mono);font-size:28px;font-weight:900;color:#67e8f9;text-shadow:0 0 20px rgba(34,211,238,.6)">1 個人寄信</div>
+
+                 <!-- 暴雨信封層 -->
+                 <div id="th_storm" class="th-storm" style="position:absolute;inset:0;pointer-events:none">${stormMails}</div>
+
+                 <!-- 右邊：單機 Server（會變紅、冒煙、抖動、BOOM 炸裂！） -->
+                 <div style="position:absolute;left:855px;top:175px;width:230px;height:255px;display:flex;flex-direction:column;align-items:center">
+                   <div id="th_sm1" class="th-smoke" style="left:60px;top:-15px;width:65px;height:65px;--d:0s"></div>
+                   <div id="th_sm2" class="th-smoke" style="left:110px;top:-25px;width:78px;height:78px;--d:.45s"></div>
+                   <div id="th_sm3" class="th-smoke" style="left:82px;top:-10px;width:58px;height:58px;--d:.9s"></div>
+                   <div id="th_ring" class="th-boom-ring"></div>
+                   <svg id="th_srv" class="th-srv" viewBox="0 0 150 185" width="155" height="190" fill="none">
+                     <rect class="th-srv-body" x="15" y="12" width="120" height="160" rx="12" fill="#102131" stroke="#34d399" stroke-width="3.5"/>
+                     <rect x="28" y="28" width="94" height="32" rx="5" fill="#09131d" stroke="#2c445c" stroke-width="2"/>
+                     <rect x="28" y="72" width="94" height="32" rx="5" fill="#09131d" stroke="#2c445c" stroke-width="2"/>
+                     <rect x="28" y="116" width="94" height="32" rx="5" fill="#09131d" stroke="#2c445c" stroke-width="2"/>
+                     <circle id="th_led1" cx="44" cy="44" r="5" fill="#34d399"/>
+                     <circle id="th_led2" cx="44" cy="88" r="5" fill="#34d399"/>
+                     <circle id="th_led3" cx="44" cy="132" r="5" fill="#34d399"/>
+                     <path d="M62 44h48M62 88h48M62 132h48" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+                     <!-- 爆炸裂痕（預設隱藏） -->
+                     <path class="th-crack" style="opacity:0;transition:opacity .25s" d="M75 14 62 56 88 78 55 120 82 170 M115 48 82 78 118 112" stroke="#fef08a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                   </svg>
+                   <div id="th_cpu" style="margin-top:6px;font-family:var(--mono);font-size:18px;font-weight:800;color:#6ee7b7">單機 Server · CPU 5%</div>
+                   <div id="th_boom_tag" class="th-tag-boom" style="margin-top:8px">💥 BOOM！單機徹底撐爆</div>
+                 </div>
+
+                 <!-- 底部大廠案例膠囊（講到 Gmail/Outlook/Yahoo 才亮起） -->
+                 <div id="th_giants" style="position:absolute;left:70px;top:548px;width:1140px;display:flex;justify-content:center;gap:18px;opacity:0;transition:opacity .45s">
+                   <span id="g_gm" style="padding:7px 16px;border-radius:20px;background:#122334;border:1.5px solid #2b4560;font-size:15px;font-weight:700;color:#e2e8f0">📧 Gmail · 逾 18 億用戶</span>
+                   <span id="g_ol" style="padding:7px 16px;border-radius:20px;background:#122334;border:1.5px solid #2b4560;font-size:15px;font-weight:700;color:#e2e8f0">📨 Outlook.com · 逾 4 億用戶</span>
+                   <span id="g_yh" style="padding:7px 16px;border-radius:20px;background:#122334;border:1.5px solid #2b4560;font-size:15px;font-weight:700;color:#e2e8f0">✉️ Yahoo Mail · 大型雲端郵件</span>
+                 </div>
+               </div>`);
+            // 初始狀態：單人悠閒寄出 1 封信
+            S.arrow('a_one', [240, 325], [875, 285], { label: '1 封信（輕鬆處理）', color: 'gr', dash: 1, w: 2 });
+            S.pkt(null, null, { via: 'a_one', color: 'gr', label: '✉️', dur: 900 });
           },
           cues: [
-            { on: 'Gmail', do: S => S.rowcls('t_p', 0, 'hl', true) },
-            { on: 'Outlook', do: S => S.rowcls('t_p', 1, 'hl', true) },
-            { on: 'Yahoo', do: S => S.rowcls('t_p', 2, 'hl', true) },
-            { on: '容量計算', do: S => S.rowcls('t_p', [0, 1, 2], 'ok', true) }
+            { on: '十億', do: S => {
+              S.del('a_one');
+              document.getElementById('th_crowd')?.classList.add('on');
+              document.getElementById('th_storm')?.classList.add('on');
+              const m = document.getElementById('th_mult');
+              if (m) { m.innerHTML = '× 10 億帳號狂湧！'; m.style.color = '#fbbf24'; }
+              const srv = document.getElementById('th_srv');
+              srv?.classList.add('overload');
+              ['th_led1', 'th_led2', 'th_led3'].forEach(id => { const el = document.getElementById(id); if (el) el.setAttribute('fill', '#ef4444'); });
+              ['th_sm1', 'th_sm2', 'th_sm3'].forEach(id => document.getElementById(id)?.classList.add('on'));
+              const cpu = document.getElementById('th_cpu');
+              if (cpu) { cpu.textContent = '🔥 CPU 999% 嚴重超載！'; cpu.style.color = '#f87171'; }
+              S.after(650, () => {
+                srv?.classList.add('boom');
+                document.getElementById('th_ring')?.classList.add('fire');
+                document.getElementById('th_boom_tag')?.classList.add('on');
+              });
+            }},
+            { on: 'Gmail', do: () => {
+              const g = document.getElementById('th_giants'); if (g) g.style.opacity = '1';
+              const e = document.getElementById('g_gm'); if (e) { e.style.borderColor = '#22d3ee'; e.style.color = '#67e8f9'; }
+            }},
+            { on: 'Outlook', do: () => {
+              const e = document.getElementById('g_ol'); if (e) { e.style.borderColor = '#22d3ee'; e.style.color = '#67e8f9'; }
+            }},
+            { on: 'Yahoo', do: () => {
+              const e = document.getElementById('g_yh'); if (e) { e.style.borderColor = '#22d3ee'; e.style.color = '#67e8f9'; }
+            }}
           ]
         },
         {
-          init: S => { S.hide('t_p'); },
+          init: S => { S.del('th_boom_scene'); S.del('a_one'); },
           cues: [
-            { on: '需求與規模', do: S => { S.box('st0', 65, 375, 265, 112, { t: '① 釐清需求與估算', s: '10 億帳號、10 萬 QPS、PB 級容量', k: 'svc' }); S.glow('st0', 'glow'); }},
-            { on: '高階設計', do: S => { S.unglow('st0'); S.box('st1', 360, 375, 265, 112, { t: '② 高階設計', s: '協定、API、寄件／收件資料流', k: 'svc' }); S.arrow('sa1', 'st0@r', 'st1@l', { color: 'cy' }); S.pkt('st0', 'st1', { via: 'sa1', color: 'cy', done: () => S.glow('st1', 'glow') }); }},
-            { on: '資料模型', do: S => { S.unglow('st1'); S.box('st2', 655, 375, 265, 112, { t: '③ 深入設計', s: '資料模型、送達率、搜尋、跨區', k: 'core' }); S.arrow('sa2', 'st1@r', 'st2@l', { color: 'cy' }); S.pkt('st1', 'st2', { via: 'sa2', color: 'cy', done: () => S.glow('st2', 'glow') }); }},
-            { on: '取捨整理', do: S => { S.unglow('st2'); S.box('st3', 950, 375, 265, 112, { t: '④ 總結與演練', s: '故障案例、法規安全、附件去重', k: 'ok' }); S.arrow('sa3', 'st2@r', 'st3@l', { color: 'gr' }); S.pkt('st2', 'st3', { via: 'sa3', color: 'gr', done: () => S.glow('st3', 'glow-g') }); }}
+            { on: '需求與規模', do: S => { S.box('st0', 65, 275, 265, 118, { t: '① 釐清需求與估算', s: '10 億帳號、10 萬 QPS、PB 級容量', k: 'svc' }); S.glow('st0', 'glow'); }},
+            { on: '高階設計', do: S => { S.unglow('st0'); S.box('st1', 360, 275, 265, 118, { t: '② 高階設計', s: '協定、API、寄件／收件資料流', k: 'svc' }); S.arrow('sa1', 'st0@r', 'st1@l', { color: 'cy' }); S.pkt('st0', 'st1', { via: 'sa1', color: 'cy', done: () => S.glow('st1', 'glow') }); }},
+            { on: '資料模型', do: S => { S.unglow('st1'); S.box('st2', 655, 275, 265, 118, { t: '③ 深入設計', s: '資料模型、送達率、搜尋、跨區', k: 'core' }); S.arrow('sa2', 'st1@r', 'st2@l', { color: 'cy' }); S.pkt('st1', 'st2', { via: 'sa2', color: 'cy', done: () => S.glow('st2', 'glow') }); }},
+            { on: '取捨整理', do: S => { S.unglow('st2'); S.box('st3', 950, 275, 265, 118, { t: '④ 總結與演練', s: '故障案例、法規安全、附件去重', k: 'ok' }); S.arrow('sa3', 'st2@r', 'st3@l', { color: 'gr' }); S.pkt('st2', 'st3', { via: 'sa3', color: 'gr', done: () => S.glow('st3', 'glow-g') }); }}
           ]
         },
         S => {
           S.unglow(['st0', 'st1', 'st2', 'st3']);
-          banner(S, 'bn', 65, 535, 1150, '🎯 課程包含 <b>5 個互動實驗 ＋ 12 題期末考 ＋ 沙盒 ＋ 值班模擬</b>，用同一封信走完所有故障與取捨！', 'ok');
+          banner(S, 'bn', 65, 455, 1150, '🎯 課程包含 <b>5 個互動實驗 ＋ 20 題期末考 ＋ 沙盒 ＋ 值班模擬</b>，用同一封信走完所有故障與取捨！', 'ok');
         }
       ]
     },

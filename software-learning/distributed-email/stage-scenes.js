@@ -150,6 +150,30 @@
     .em-seal{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:12px;font-size:12px;font-weight:800;margin-top:4px;width:fit-content}
     .em-seal.ok{background:#123a2c;border:1.4px solid #34d399;color:#6ee7b7}
     .em-seal.bad{background:#4c1414;border:1.4px solid #f87171;color:#fecaca;animation:emCrack .45s ease-out both}
+    /* === 電影級無方格物理劇場（人海倍增 / 信封暴雨 / Server 過載爆炸） === */
+    .th-wrap{position:relative;width:100%;height:100%;overflow:visible}
+    @keyframes thCrowdPop{0%{opacity:0;transform:scale(.15)}65%{opacity:1;transform:scale(1.18)}100%{opacity:1;transform:scale(1)}}
+    @keyframes thMailStorm{0%{opacity:0;transform:translate(0,0) scale(.6) rotate(-12deg)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(var(--tx,480px),var(--ty,0px)) scale(1.05) rotate(8deg)}}
+    @keyframes thSrvShake{0%,100%{transform:translate(0,0) rotate(0)}15%{transform:translate(-6px,-3px) rotate(-2deg)}30%{transform:translate(6px,3px) rotate(2deg)}45%{transform:translate(-7px,2px) rotate(-2.5deg)}60%{transform:translate(7px,-2px) rotate(2.5deg)}75%{transform:translate(-4px,3px) rotate(-1.5deg)}}
+    @keyframes thBoomRing{0%{opacity:1;transform:scale(.2)}60%{opacity:.9;transform:scale(1.55)}100%{opacity:0;transform:scale(2.1)}}
+    @keyframes thSmoke{0%{opacity:.75;transform:translateY(0) scale(.6)}100%{opacity:0;transform:translateY(-65px) scale(1.8)}}
+    @keyframes thFanMail{0%{opacity:0;transform:translate(0,0) scale(.3)}70%{opacity:1;transform:translate(var(--fx),var(--fy)) scale(1.1)}100%{opacity:1;transform:translate(var(--fx),var(--fy)) scale(1)}}
+    .th-crowd-dot{opacity:0;transform-origin:center}
+    .th-crowd.on .th-crowd-dot{animation:thCrowdPop .48s var(--d,0s) cubic-bezier(.18,1.4,.32,1) forwards}
+    .th-storm-mail{position:absolute;left:0;top:0;width:30px;height:22px;opacity:0;pointer-events:none}
+    .th-storm.on .th-storm-mail{animation:thMailStorm var(--dur,.9s) var(--d,0s) linear infinite}
+    .th-srv{transition:filter .35s,transform .35s}
+    .th-srv.overload{animation:thSrvShake .32s linear infinite}
+    .th-srv.boom .th-srv-body{fill:#450a0a;stroke:#f87171}
+    .th-srv.boom .th-crack{opacity:1 !important}
+    .th-boom-ring{position:absolute;left:50%;top:50%;width:180px;height:180px;margin:-90px 0 0 -90px;border-radius:50%;border:4px solid #f87171;box-shadow:0 0 40px #ef4444,inset 0 0 30px #fbbf24;opacity:0;pointer-events:none}
+    .th-boom-ring.fire{animation:thBoomRing .85s ease-out forwards}
+    .th-smoke{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(148,163,184,.55),transparent 70%);opacity:0;pointer-events:none}
+    .th-smoke.on{animation:thSmoke 1.4s var(--d,0s) ease-out infinite}
+    .th-fan-item{position:absolute;left:0;top:0;opacity:0}
+    .th-fan.on .th-fan-item{animation:thFanMail .52s var(--d,0s) cubic-bezier(.18,1.35,.32,1) forwards}
+    .th-tag-boom{display:inline-block;white-space:nowrap;padding:6px 16px;border-radius:10px;background:rgba(127,29,29,.95);border:2px solid #f87171;color:#fef08a;font-size:18px;font-weight:900;letter-spacing:1px;box-shadow:0 0 30px rgba(239,68,68,.75);opacity:0;transform:scale(.4) rotate(-8deg);transition:opacity .35s,transform .42s cubic-bezier(.18,1.45,.32,1)}
+    .th-tag-boom.on{opacity:1;transform:scale(1) rotate(-5deg)}
   `;
 
   if (!document.getElementById('emailCustomSceneCss')) {
