@@ -59,7 +59,6 @@ function saveEmailProgress(update) {
     let previousIndex = -1;
     let currentPath;
     let firedCues = new Set();
-    let lastAutoGlow = null;
     let wordClips = [];
     let oldWord = -1;
     let oldClause = -1;
@@ -196,16 +195,15 @@ function saveEmailProgress(update) {
             launch.querySelector('button').addEventListener('click', () => openWorkshop(entry.exercise));
         }
     }
-    function buildClips() {
-        const text = current().say;
+    function wordsFor(text) {
         const clauses = [...text.matchAll(/[^。！？；，、]+[。！？；，、]*/gu)];
         let weight = 0;
-        wordClips = [];
+        const clips = [];
         for (const [clause, match] of clauses.entries()) {
             const segments = segmenter ? [...segmenter.segment(match[0])] : [...match[0].matchAll(/\p{L}|\p{N}|./gu)]
                 .map(m => ({ segment: m[0], index: m.index, isWordLike: /[\p{L}\p{N}]/u.test(m[0]) }));
             for (const item of segments) {
-                if (item.isWordLike) wordClips.push({
+                if (item.isWordLike) clips.push({
                     weight, clause, words: match[0], start: item.index, end: item.index + item.segment.length,
                     index: match.index + item.index
                 });
@@ -213,9 +211,8 @@ function saveEmailProgress(update) {
                 weight += item.isWordLike ? [...item.segment].length * (letters ? .73 : 1) : /\S/u.test(item.segment) ? .82 : 0;
             }
         }
-        wordClips.forEach(item => { item.position = item.weight / weight; });
-        oldWord = -1;
-        oldClause = -1;
+        clips.forEach(item => { item.position = item.weight / weight; });
+        return clips;
     }
     function customSceneFor(entry) {
         return window.EMAIL_CUSTOM_SCENES?.[entry?.id] || null;
@@ -264,98 +261,66 @@ function saveEmailProgress(update) {
             S.del('beat_' + j);
             S.del('beat_a_' + j);
         }
-        S.del('auto_noun_strip');
     }
-    const EMAIL_GLOSSARY_TERMS = [
-        'SMTP', 'POP', 'IMAP', 'HTTPS', 'HTTP', 'WebSocket', 'Webmail', 'ActiveSync', 'JMAP', 'Apache James',
-        'DNS', 'MX', 'MIME', 'Base64', 'Maildir', 'tmp', 'new', 'cur', 'REST', 'GET', 'POST', 'To', 'Cc', 'Bcc',
-        '游標', '偏移量', '檢查點', 'S3', 'Cassandra', 'Bigtable', 'Redis', 'RocksDB', 'Elasticsearch', 'Kafka', 'LSM',
-        '負載平衡器', 'Web 伺服器', '即時伺服器', '傳出佇列', '錯誤佇列', '傳入佇列', '失敗佇列', 'SMTP Worker', '郵件處理',
-        '指數退避', '隨機抖動', '分區鍵', '集群鍵', 'TIMEUUID', '已讀', '未讀', '去正規化', '投影', 'JWZ', 'Message ID', 'In Reply To', 'References',
-        '主節點', '副本', '網路分區', '租約', '軟退信', '硬退信', '投訴', 'SPF', 'DKIM', 'DMARC', '反向索引', '分詞',
-        '同步', '非同步', 'IOPS', 'GDPR', '內容指紋', '引用', '可靠性', '可用性', '擴展性', '可擴充性',
-        '查詢量', '寄件量', '附件保存量', '全文索引寫入量', '垃圾郵件', '病毒', '附件', '收件匣', '已寄件', '跨網域', '同網域'
-    ];
-    let lastNounHit = '';
+    let concepts = [];
+    let shownConcept = -1;
+
     function syncCustomCues(step, position, word) {
-        const custom = customSceneFor(step.entry);
-        if (!custom) return;
-        const stepDef = custom.steps[step.withinScene];
-        let handled = false;
-        if (stepDef && Array.isArray(stepDef.cues) && stepDef.cues.length) {
-            handled = true;
-            stepDef.cues.forEach((cue, ci) => {
-                if (firedCues.has('c' + ci)) return;
-                const targetPos = resolveCuePos(cue, step.say);
-                if (position + 0.015 >= targetPos) {
-                    firedCues.add('c' + ci);
-                    try { cue.do(S); } catch (e) { console.error('cue error', step.entry.id, ci, e); }
-                }
-            });
+        const def = customSceneFor(step.entry)?.steps[step.withinScene];
+        if (!def) return;
+        const wordEnd = word.index + word.end - word.start;
+        function reached(trigger, at) {
+            if (Number.isFinite(at)) return position >= at;
+            if (!trigger) return false;
+            const offset = step.say.indexOf(trigger);
+            return offset >= 0 && offset < wordEnd;
         }
-        if (stepDef && Array.isArray(stepDef.beats) && stepDef.beats.length) {
-            handled = true;
-            stepDef.beats.forEach((beat, bi) => {
-                if (firedCues.has('b' + bi)) return;
-                const targetPos = resolveCuePos({ on: beat[0] }, step.say);
-                if (position + 0.015 >= targetPos) {
-                    firedCues.add('b' + bi);
-                    renderBeatChip(stepDef, beat, bi);
-                }
-            });
-        }
-        if (handled) return;
-        // 自動逐詞元件閃燈 + 即時名詞膠囊：沒寫細部 cues/beats 的步驟，念到哪個方塊/表格/名詞就立刻閃燈並彈出重點名詞標籤！
-        if (!word || !S.cam) return;
-        const clauseText = word.words || '';
-        const spokenSoFar = step.say.slice(0, Math.min(step.say.length, (word.index ?? 0) + 12));
-        const candidates = [];
-        S.cam.querySelectorAll('.box[id^="e_"], .em-q[id^="e_"], .em-ent[id^="e_"], .em-dir[id^="e_"], .em-lsm-row[id^="e_"]').forEach(el => {
-            if (el.classList.contains('gone')) return;
-            const id = el.id.slice(2);
-            const titleEl = el.querySelector('.bt, .qt, .eh, .em-lsm-lbl') || el;
-            const raw = (titleEl.textContent || '').replace(/[①②③④⑤⑥⑦⑧⑨⑩📤📥🌐🛡️⚖️💡✅⚠️🎯📋📊🏷️♻️🚀📚📁✉️↳⏳]/g, '').trim();
-            const tokens = raw.split(/[（(／/、：:\s]+/).filter(t => t.length >= 2);
-            let score = 0;
-            for (const tk of tokens) {
-                if (clauseText.includes(tk)) score = Math.max(score, tk.length);
+        def.cues?.forEach((cue, i) => {
+            if (!firedCues.has('c' + i) && reached(cue.on, cue.at)) {
+                firedCues.add('c' + i);
+                cue.do(S);
             }
-            if (score > 0) candidates.push({ id, score });
         });
-        if (candidates.length) {
-            candidates.sort((a, b) => b.score - a.score);
-            const best = candidates[0].id;
-            if (lastAutoGlow !== best) {
-                if (lastAutoGlow) S.unglow(lastAutoGlow);
-                S.glow(best, 'glow');
-                lastAutoGlow = best;
+        def.beats?.forEach((beat, i) => {
+            if (!firedCues.has('b' + i) && reached(beat[0])) {
+                firedCues.add('b' + i);
+                renderBeatChip(def, beat, i);
             }
-        }
-        S.cam.querySelectorAll('.tblw[id^="e_"]').forEach(tb => {
-            if (tb.classList.contains('gone')) return;
-            const id = tb.id.slice(2);
-            const matched = [];
-            tb.querySelectorAll('tbody tr').forEach(tr => {
-                const firstCell = (tr.querySelector('td')?.textContent || '').trim();
-                const keys = firstCell.split(/[（(／/、\s]+/).filter(t => t.length >= 2);
-                if (keys.some(k => clauseText.includes(k))) matched.push(+tr.dataset.r);
-            });
-            if (matched.length) S.rowcls(id, matched, 'hl', true);
         });
-        // 即時名詞焦點條：抓出剛念到的技術名詞，讓畫面上始終有跟著聲音跳動的焦點回饋
-        const hitNouns = EMAIL_GLOSSARY_TERMS.filter(t => spokenSoFar.includes(t));
-        const activeNoun = EMAIL_GLOSSARY_TERMS.find(t => clauseText.includes(t)) || hitNouns.at(-1) || '';
-        const nounKey = hitNouns.join('|') + '::' + activeNoun;
-        if (hitNouns.length && nounKey !== lastNounHit) {
-            lastNounHit = nounKey;
-            const pills = hitNouns.slice(-6).map(n =>
-                `<span style="display:inline-block;padding:3px 11px;border-radius:16px;margin-right:6px;font-size:13.5px;font-weight:${n === activeNoun ? '700' : '500'};background:${n === activeNoun ? '#0e7490' : '#132030'};border:1.5px solid ${n === activeNoun ? '#22d3ee' : '#2d3f52'};color:${n === activeNoun ? '#fff' : '#9fb0c0'};box-shadow:${n === activeNoun ? '0 0 14px rgba(34,211,238,.55)' : 'none'}">${esc(n)}</span>`
-            ).join('');
-            const stripY = step.entry.exercise ? 604 : 644;
-            S.el('auto_noun_strip', 60, stripY, 1160, 42,
-                `<div style="display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap"><span style="font-size:12px;color:#22d3ee;font-weight:700;letter-spacing:1px">🎯 正在講</span>${pills}</div>`,
-                'txt');
+    }
+    function conceptPlan(step, words) {
+        if (!window.EmailConceptArt?.plan) return [];
+        return window.EmailConceptArt.plan(step.entry, step.withinScene).map(cue => {
+            const i = words.findIndex(word => word.index + word.end - word.start > cue.index);
+            if (i < 0) return { ...cue, position: .9999 };
+            const word = words[i];
+            const insideWord = Math.max(0, (cue.index - word.index) / (word.end - word.start));
+            const span = (words[i + 1]?.position ?? 1) - word.position;
+            return { ...cue, position: word.position + insideWord * span };
+        });
+    }
+    function showConcept() {
+        if (!window.EmailConceptArt?.render || !$('conceptDrawing')) return;
+        const next = Math.max(0, concepts.findLastIndex(cue => cue.position <= fraction + 1e-9));
+        if (next === shownConcept || !concepts.length) return;
+        shownConcept = next;
+        const cue = concepts[next];
+        window.EmailConceptArt.render($('conceptDrawing'), cue);
+        if ($('conceptCount')) $('conceptCount').textContent = (next + 1) + ' / ' + concepts.length;
+        if ($('prevConcept')) $('prevConcept').disabled = !next && !index;
+        if ($('nextConcept')) $('nextConcept').disabled = next + 1 === concepts.length && index + 1 === flat.length;
+    }
+    function seekConcept(direction) {
+        let targetStep = index;
+        let target = shownConcept + direction;
+        let plan = concepts;
+        if (target < 0 || target >= plan.length) {
+            targetStep += direction;
+            if (!flat[targetStep]) return;
+            plan = conceptPlan(flat[targetStep], wordsFor(flat[targetStep].say));
+            target = direction > 0 ? 0 : plan.length - 1;
         }
+        selectStep(targetStep, plan[target]?.position ?? 0, false);
     }
     function renderCustomStep(step) {
         const entry = step.entry;
@@ -364,8 +329,6 @@ function saveEmailProgress(update) {
         const k = step.withinScene;
         const sameSceneForward = previousScene === entry && index === previousIndex + 1;
         firedCues = new Set();
-        lastAutoGlow = null;
-        lastNounHit = '';
         const initBase = () => {
             S.header(esc(entry.chapter.no + '　' + entry.chapter.title), esc(entry.title));
             S.text('source_pages', 42, 79, (/^\d/.test(entry.pages) ? '教材頁碼 ' : '實戰範圍｜') + esc(entry.pages), { size: 15, color: COL.gy });
@@ -453,9 +416,10 @@ function saveEmailProgress(update) {
             oldClause = word.clause;
             focusAt(word, wordClips);
         }
-        syncCustomCues(current(), position, word);
+        showConcept();
         if (oldWord !== wordIndex) {
             oldWord = wordIndex;
+            syncCustomCues(current(), position, word);
             const sentence = esc(word.words.slice(0, word.start)) + '<mark>' + esc(word.words.slice(word.start, word.end)) +
                 '</mark>' + esc(word.words.slice(word.end));
             const clip = current();
@@ -518,7 +482,11 @@ function saveEmailProgress(update) {
             renderDiagram(step.entry);
             updatePracticeButton(step.entry);
         }
-        buildClips();
+        wordClips = wordsFor(step.say);
+        oldWord = -1;
+        oldClause = -1;
+        concepts = conceptPlan(step, wordClips);
+        shownConcept = -1;
         renderProgress();
         updateNotes(step.entry);
         previousScene = step.entry;
@@ -920,6 +888,8 @@ function saveEmailProgress(update) {
     $('goResume').onclick = () => start({ autoplay: false, resume: true });
     $('chapSel').onchange = event => selectStep(emailChapters[Number(event.target.value)].start, 0, wantsPlay);
     $('bPlay').onclick = toggle;
+    $('prevConcept').onclick = () => seekConcept(-1);
+    $('nextConcept').onclick = () => seekConcept(1);
     $('bPrev').onclick = () => selectStep(index - 1, 0, wantsPlay);
     $('bNext').onclick = () => selectStep(index + 1, 0, wantsPlay);
     $('bPrevS').onclick = () => {
