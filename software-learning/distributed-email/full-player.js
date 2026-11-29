@@ -439,10 +439,12 @@ function saveEmailProgress(update) {
         showConcept();
         if (oldWord !== wordIndex) {
             oldWord = wordIndex;
-            syncCustomCues(current(), position, word);
+            const cur = current();
+            syncCustomCues(cur, position, word);
+            window.EmailNounFX?.update(cur.entry.id + ':' + cur.withinScene, cur.say, word.index + word.end - word.start);
             const sentence = esc(word.words.slice(0, word.start)) + '<mark>' + esc(word.words.slice(word.start, word.end)) +
                 '</mark>' + esc(word.words.slice(word.end));
-            const clip = current();
+            const clip = cur;
             $('caption').innerHTML = (clip.lab ? '<span class="lbl">互動實驗</span>' : '') +
                 '<span class="sentence">' + sentence + '</span>';
             const focusEl = S.$('focus');
@@ -505,6 +507,7 @@ function saveEmailProgress(update) {
         wordClips = wordsFor(step.say);
         oldWord = -1;
         oldClause = -1;
+        window.EmailNounFX?.reset(step.entry.id + ':' + step.withinScene);
         concepts = conceptPlan(step, wordClips);
         shownConcept = -1;
         renderProgress();
@@ -556,23 +559,77 @@ function saveEmailProgress(update) {
         selectStep(index, fraction, playing);
         playbackNotice('這段語音目前無法使用。字幕與圖解可繼續播放，也可按 › 自行翻閱。');
     }
+    const prefetching = new Set();
+    function prefetchTrack(media) {
+        if (!media || location.protocol === 'file:') return;
+        const path = 'audio/' + media;
+        if (tracks.has(path) || prefetching.has(path)) return;
+        prefetching.add(path);
+        fetch(path)
+            .then(r => r.ok ? r.blob() : null)
+            .then(blob => {
+                if (!blob || tracks.has(path)) return;
+                tracks.set(path, URL.createObjectURL(blob));
+                if (tracks.size > 5) {
+                    const oldest = tracks.keys().next().value;
+                    if (oldest !== 'audio/' + activeTrack) {
+                        URL.revokeObjectURL(tracks.get(oldest));
+                        tracks.delete(oldest);
+                    }
+                }
+            })
+            .catch(() => {})
+            .finally(() => prefetching.delete(path));
+    }
+    function prefetchUpcoming(step) {
+        if (!step || silentPlayback() || browserVoice()) return;
+        const nextChap = emailChapters[step.chapterIndex + 1];
+        if (nextChap) prefetchTrack(timingFor(nextChap).media);
+    }
     function speakStep(systemVoice) {
-        const at = index;
-        const [from, to] = stepBounds(current());
-        speech.speak({
-            text: current().say,
-            words: wordClips,
-            progress: fraction,
+        const startAt = index;
+        speech.speakQueue({
+            fetchItem(stepIdx) {
+                const st = flat[stepIdx];
+                if (!st) return null;
+                const [from, to] = stepBounds(st);
+                return {
+                    text: st.say,
+                    words: wordsFor(st.say),
+                    seconds: to - from,
+                    stopAfter: Boolean(st.lab || stepIdx === flat.length - 1)
+                };
+            },
+            startIndex: startAt,
+            startProgress: fraction,
             voice: systemVoice,
             rate: Number($('speed').value),
-            seconds: to - from,
-            finish() {
-                if (!wantsPlay || at !== index) return;
-                fraction = 1;
-                moveAtEnd();
+            prefetchAhead: 2,
+            onStepStart(stepIdx) {
+                if (!wantsPlay || !flat[stepIdx]) return;
+                if (stepIdx !== index) {
+                    const prevChap = current().chapter;
+                    if (index + 1 === prevChap.end) completedChapters.add(prevChap.id);
+                    const chapterChanged = flat[stepIdx].chapter !== prevChap;
+                    showStep(stepIdx, 0);
+                    if (chapterChanged && stepIdx === current().chapter.start) {
+                        S.titleCard(current().chapter.no, current().chapter.title);
+                    }
+                    transport();
+                    save();
+                }
+                startAnimation();
+            },
+            onStepEnd(stepIdx, shouldStop) {
+                if (!wantsPlay) return;
+                if (stepIdx + 1 === flat[stepIdx]?.chapter.end) completedChapters.add(flat[stepIdx].chapter.id);
+                if (shouldStop) {
+                    fraction = 1;
+                    moveAtEnd();
+                }
             },
             report(checkpoint) {
-                if (!wantsPlay || at !== index) return;
+                if (!wantsPlay) return;
                 if (checkpoint !== null) fraction = checkpoint;
                 continueWithoutVoice();
             }
@@ -630,6 +687,7 @@ function saveEmailProgress(update) {
             return;
         }
         pendingSeek = positionOf(current(), progress);
+        prefetchUpcoming(current());
         if (activeTrack === destination.media) {
             applySeek();
         } else {
@@ -655,10 +713,12 @@ function saveEmailProgress(update) {
                     if (control.signal.aborted) return;
                     const url = URL.createObjectURL(blob);
                     tracks.set(path, url);
-                    if (tracks.size > 2) {
+                    if (tracks.size > 5) {
                         const oldest = tracks.keys().next().value;
-                        URL.revokeObjectURL(tracks.get(oldest));
-                        tracks.delete(oldest);
+                        if (oldest !== path) {
+                            URL.revokeObjectURL(tracks.get(oldest));
+                            tracks.delete(oldest);
+                        }
                     }
                     assign(url);
                 })
