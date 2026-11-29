@@ -14,6 +14,10 @@
  */
 (() => {
   const CSS_CUSTOM = `
+    .pkt:has(.em-envelope){width:26px;height:20px;margin:-10px 0 0 -13px;border-radius:0;background:none!important;box-shadow:none!important}
+    .pkt:has(.em-envelope)::before{display:none}
+    .pkt .pl:has(.em-envelope){inset:0;padding:0;background:transparent;color:inherit;line-height:1}
+    .em-envelope{display:block;width:26px;height:20px;filter:drop-shadow(0 0 4px currentColor)}
     .em-grp{border:1.8px dashed #355068;border-radius:12px;background:rgba(12,20,30,.58)}
     .em-grp .gl{position:absolute;top:-12px;left:16px;background:#0c141e;padding:0 10px;font-size:13.5px;color:#9fb0c0;font-weight:600;letter-spacing:.4px}
     .em-grp.core{border-color:rgba(34,211,238,.6);background:rgba(12,32,44,.42)}
@@ -102,6 +106,11 @@
       if ([].concat(indices).includes(+r.dataset.f)) r.classList.add(cls);
     });
   }
+  const envelope = '<svg class="em-envelope" aria-hidden="true" viewBox="0 0 26 20"><rect x="1" y="2" width="24" height="16" rx="2.5" fill="#0b1721" stroke="currentColor" stroke-width="2"/><path d="m2 4 11 8L24 4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+  function sendMail(S, path, color = 'cy', reverse = false, done) {
+    S.pkt(null, null, { via: path, color, rev: reverse, label: envelope, dur: 850, done });
+  }
+
   function drawStorageLayer(S, x, y, w, h, prefix = 'st') {
     grp(S, prefix + '_grp', x, y, w, h, '儲存層', '');
     const items = [
@@ -115,6 +124,30 @@
     items.forEach(([id, t, s, icon], i) => {
       S.box(id, x + 14 + i * (bw + gap), y + 20, bw, h - 30, { icon, t, s, k: icon === 'cache' ? 'cache' : 'db' });
     });
+  }
+
+  function receivingServer(S) {
+    grp(S, 'g_smtp', 213, 166, 176, 210, 'SMTP 接收入口', 'core');
+    S.box('pol', 224, 200, 154, 54, { t: 'Email 接受策略', k: 'warn' });
+    S.box('smtp', 224, 286, 154, 66, { icon: 'server', t: 'SMTP 伺服器', k: 'vi' });
+    S.arrow('rp', 'pol@b', 'smtp@t', { color: 'am' });
+  }
+  function incomingQueue(S) {
+    queueBox(S, 'q_in', 423, 289, 151, 59, '傳入佇列');
+  }
+  function receivingClient(S) {
+    S.box('wm', 968, 111, 212, 66, { icon: 'cloud', t: 'Webmail', s: '收件者瀏覽器', row: 1, k: 'core' });
+  }
+  function receivedSoFar(S) {
+    S.box('in_mail', 42, 112, 142, 64, { icon: 'msg', t: '外站郵件', s: 'SMTP', row: 1, k: 'core' });
+    S.box('lb', 42, 286, 142, 66, { icon: 'gate', t: '負載平衡器', k: 'svc' });
+    receivingServer(S);
+    drawStorageLayer(S, 304, 456, 818, 126, 's7');
+    S.arrow('r1', 'in_mail@b', 'lb@t', { label: '① SMTP', color: 'gy' });
+    S.arrow('r2', 'lb@r', 'smtp@l', { label: '②', color: 'gy', ly: -18 });
+    S.arrow('r3', 'smtp@b', 's7_obj@t', { color: 'gy', elbow: 'vhv', mid: 409, label: '③ 大附件', lpos: .68 });
+    incomingQueue(S);
+    S.arrow('r4', 'smtp@r', 'q_in@l', { label: '④', color: 'gy', ly: -18 });
   }
 
   window.EMAIL_CUSTOM_SCENES = {
@@ -191,60 +224,62 @@
     mx: {
       steps: [
         S => {
-          S.box('snd', 60, 145, 220, 96, { icon: 'server', t: '寄件 SMTP 伺服器', s: '取出 @example.net', k: 'core' });
-          S.box('dns', 350, 145, 200, 96, { icon: 'key', t: 'DNS 伺服器', s: '查詢 MX 紀錄', k: 'vi' });
-          S.arrow('a_dns', 'snd@r', 'dns@l', { label: 'set q=mx', color: 'cy' });
-          S.pkt('snd', 'dns', { via: 'a_dns', color: 'cy' });
-          S.code('cmd', 60, 290, 500,
+          S.box('snd', 68, 128, 230, 80, { icon: 'server', t: '寄件 SMTP 主機', s: '收件網域 gmail.com', row: 1, k: 'core' });
+          S.box('dns', 396, 128, 200, 80, { icon: 'key', t: 'DNS', s: '查詢及回傳 MX', row: 1, k: 'vi' });
+          S.arrow('a_dns', 'snd@r', 'dns@l', { both: 1, color: 'cy' });
+          S.pkt(null, null, { via: 'a_dns', color: 'cy', label: 'MX?' });
+          S.code('cmd', 68, 264, 565,
 `$ nslookup
 > set q=mx
-> example.net
-example.net  MX  5   mx1.example.net.
-example.net  MX  10  mx2.example.net.
-example.net  MX  20  mx3.example.net.
-example.net  MX  30  mx4.example.net.
-example.net  MX  40  mx5.example.net.`, { title: '圖 8.2｜DNS MX 查詢結果（偏好值越小越優先）', size: 15 });
+> gmail.com
+# 類型 MX    偏好值   郵件主機
+MX           20      alt2.gmail-smtp-in.l.google.com.
+MX           30      alt3.gmail-smtp-in.l.google.com.
+MX           40      alt4.gmail-smtp-in.l.google.com.
+MX            5      gmail-smtp-in.l.google.com.
+MX           10      alt1.gmail-smtp-in.l.google.com.`, { title: '圖 8.2｜教材查詢當時的五筆 MX 紀錄', size: 16 });
           S.lines('cmd', [0, 1, 2]);
         },
-        S => {
-          S.lines('cmd', [3], 'ok');
-          S.box('mx1', 660, 130, 250, 72, { icon: 'cloud', t: 'mx1.example.net', s: '偏好值 5（最高優先）', row: 1, k: 'ok' });
-          S.box('mx2', 660, 220, 250, 72, { icon: 'server', t: 'mx2.example.net', s: '偏好值 10（第 1 備援）', row: 1, k: 'svc' });
-          S.box('mx3', 660, 310, 250, 72, { icon: 'server', t: 'mx3–mx5', s: '偏好值 20 / 30 / 40', row: 1, k: 'note' });
-          S.arrow('a_m1', 'dns@r', 'mx1@l', { label: '① 先連偏好值 5', color: 'gr' });
-          S.pkt('dns', 'mx1', { via: 'a_m1', color: 'gr' });
+        {
+          init: S => {
+            S.pkt(null, null, { via: 'a_dns', color: 'vi', rev: true, label: '5 筆 MX' });
+            S.box('mx1', 780, 122, 425, 78, { icon: 'server', t: 'gmail-smtp-in.l.google.com', s: '偏好值 5', row: 1, k: 'svc' });
+            S.box('mx2', 780, 252, 425, 78, { icon: 'server', t: 'alt1.gmail-smtp-in.l.google.com', s: '偏好值 10', row: 1, k: 'svc' });
+            S.box('mx3', 780, 383, 425, 78, { icon: 'server', t: '其他候選 alt2、alt3、alt4', s: '偏好值 20、30、40', row: 1, k: 'svc' });
+          },
+          cues: [{ on: 'SMTP 連線', do: S => {
+            S.lines('cmd', [7], 'ok');
+            S.arrow('a_m1', 'snd@t:0.8', 'mx1@t:0.18', { elbow: 'vhv', mid: 110, color: 'gr' });
+            S.pkt(null, null, { via: 'a_m1', color: 'gr', label: 'SMTP' });
+            S.glow('mx1', 'glow-g');
+          }}]
         },
         {
-          init: S => { S.glow('mx1', 'glow'); },
           cues: [
             { on: '無法連線', do: S => {
-              S.unglow('mx1');
-              S.add('mx1', 'k-bad');
-              S.stamp('st1', 935, 145, '連線失敗 ✗', 'rd');
-              S.glow('mx1', 'glow-r');
+              S.unglow('mx1'); S.add('mx1', 'k-bad');
+              S.pkt(null, null, { via: 'a_m1', color: 'rd', label: '逾時', rev: true });
             }},
             { on: '第二台', do: S => {
-              S.unglow('mx1');
-              S.lines('cmd', [4], 'hl');
-              S.arrow('a_m2', 'dns@r', 'mx2@l', { label: '② 自動改試偏好值 10', color: 'am' });
-              S.pkt('dns', 'mx2', { via: 'a_m2', color: 'am', done: () => S.glow('mx2', 'glow-g') });
-            }}
+              S.lines('cmd', [8], 'hl');
+              S.arrow('a_m2', 'snd@r:0.75', 'mx2@l', { elbow: 'hvh', mid: 680, color: 'am' });
+              sendMail(S, 'a_m2', 'am', false, () => S.glow('mx2', 'glow-a'));
+            }},
+            { on: '成功交接', do: S => { S.pkt(null, null, { via: 'a_m2', color: 'gr', label: '250', rev: true }); }}
           ]
         },
         {
-          init: S => { S.unglow('mx2'); },
           cues: [
-            { on: '連不上', do: S => { S.add('mx2', 'k-bad'); S.add('mx3', 'k-bad'); S.glow(['mx2', 'mx3'], 'glow-r'); }},
+            { on: '連不上', do: S => { S.unglow('mx2'); S.add('mx2', 'k-bad'); S.add('mx3', 'k-bad'); }},
             { on: '耐久佇列', do: S => {
-              S.unglow(['mx2', 'mx3']);
-              queueBox(S, 'rq', 660, 440, 520, 68, '耐久重試佇列（指數退避）', 'warn');
-              S.arrow('a_rq', 'mx3@b', 'rq@t', { label: '全部暫時不可達 → 排程重試', color: 'am' });
-              S.pkt('mx3', 'rq', { via: 'a_rq', color: 'am', done: () => S.glow('rq', 'glow-a') });
+              queueBox(S, 'rq', 779, 488, 425, 64, '寄件端的重試佇列', 'warn');
+              S.arrow('a_rq', 'snd@r:0.85', 'rq@l', { elbow: 'hvh', mid: 704, color: 'am' });
+              sendMail(S, 'a_rq', 'am', false, () => S.glow('rq', 'glow-a'));
             }}
           ]
         },
         S => {
-          banner(S, 'bn', 60, 555, 1140, '⚠️ 區分「網路暫時連不上（換下一個 MX / 重試）」與「對方明確回覆 550 地址不存在（永久失敗，不要重試）」。', 'warn');
+          banner(S, 'bn', 68, 564, 1136, 'SMTP 暫時失敗時依 MX 順位與退避策略重試。若已收到永久無效地址的回覆，結束該收件者的工作。', 'warn');
         }
       ]
     },
@@ -286,7 +321,7 @@ JVBERi0xLjQK...
       ]
     },
 
-    /* ==================== 第 2 章：圖 8.3 傳統郵件伺服器（100% 照原書） ==================== */
+    /* ==================== 第 2 章：圖 8.3 傳統郵件伺服器 ==================== */
     'classic-flow': {
       steps: [
         S => {
@@ -300,10 +335,11 @@ JVBERi0xLjQK...
           S.box('out_smtp', 310, 355, 175, 76, { icon: 'server', t: 'SMTP', s: '伺服器', k: 'core' });
           S.box('out_db', 195, 490, 190, 78, { icon: 'db', t: '儲存系統', s: '本機信箱', row: 1, k: 'db' });
           S.arrow('a_o_get', 'out_imap@b', 'out_db@t:0.3', { label: '取得', color: 'gy', dash: 1 });
+          S.arrow('a_out_read', 'c_out@b:0.25', 'out_imap@t', { label: '取得', color: 'gy', dash: 1 });
           S.arrow('a_o_sav', 'out_smtp@b', 'out_db@t:0.7', { label: '保存', color: 'gy', dash: 1 });
 
           S.arrow('a_s1', 'c_out@b:0.7', 'out_smtp@t', { label: '① 發送 (SMTP)', color: 'cy' });
-          S.pkt('c_out', 'out_smtp', { via: 'a_s1', color: 'cy' });
+          sendMail(S, 'a_s1');
         },
         S => {
           // 右側 Gmail 群組與中間 DNS（書中註記：圖中未顯示，以虛線輔助框呈現）
@@ -318,20 +354,21 @@ JVBERi0xLjQK...
         },
         S => {
           S.arrow('a_s2', 'out_smtp@r', 'gm_smtp@l', { label: '② 發送 (SMTP)', color: 'cy' });
-          S.pkt('out_smtp', 'gm_smtp', { via: 'a_s2', color: 'cy', done: () => S.glow('gm_smtp', 'glow') });
-          S.loop(['a_s2'], { color: 'cy', every: 2400, delay: 1400 });
+          sendMail(S, 'a_s2', 'cy', false, () => S.glow('gm_smtp', 'glow'));
         },
         S => {
           S.arrow('a_s3', 'gm_smtp@b', 'gm_db@t:0.3', { label: '③ 保存', color: 'gr' });
-          S.pkt('gm_smtp', 'gm_db', { via: 'a_s3', color: 'gr', done: () => S.glow('gm_db', 'glow-g') });
+          sendMail(S, 'a_s3', 'gr', false, () => S.glow('gm_db', 'glow-g'));
         },
         S => {
           S.box('bob', 860, 110, 210, 62, { icon: 'user', t: '使用者 Bob', s: 'bob@gmail.com', row: 1, k: 'user' });
           S.box('c_gm', 860, 200, 210, 64, { icon: 'msg', t: 'Gmail 客戶端', s: 'IMAP / POP 取信', row: 1, k: 'ok' });
-          S.arrow('a_g_get', 'gm_db@t:0.7', 'gm_imap@b', { label: '取得', color: 'gr' });
-          S.arrow('a_s4', 'gm_imap@t', 'c_gm@b:0.7', { label: '④ 取得 (IMAP/POP)', color: 'gr' });
-          S.arrow('a_cb', 'c_gm@t', 'bob@b', { color: 'gr' });
-          S.pkt('gm_db', 'gm_imap', { via: 'a_g_get', color: 'gr', done: () => S.pkt('gm_imap', 'c_gm', { via: 'a_s4', color: 'gr' }) });
+          S.arrow('a_cb', 'bob@b', 'c_gm@t', { color: 'gy' });
+          S.arrow('a_gmail_send', 'c_gm@b:0.25', 'gm_smtp@t', { label: '發送', color: 'gy', dash: 1 });
+          S.arrow('a_s4', 'c_gm@b:0.7', 'gm_imap@t', { label: '④ 取得 (IMAP/POP)', color: 'gr' });
+          S.arrow('a_g_get', 'gm_imap@b', 'gm_db@t:0.7', { label: '取得', color: 'gr' });
+          S.pkt(null, null, { via: 'a_s4', color: 'cy', label: '讀取請求', done: () =>
+            sendMail(S, 'a_g_get', 'gr', true, () => sendMail(S, 'a_s4', 'gr', true)) });
         }
       ]
     },
@@ -412,7 +449,7 @@ JVBERi0xLjQK...
               S.unglow('web_srv');
               S.box('rt_srv', 730, 268, 240, 74, { icon: 'coord', t: '即時伺服器', s: '有狀態長連線推送', row: 1, k: 'vi' });
               S.arrow('a_ws', 'webmail@b:0.68', 'rt_srv@t', { label: 'WebSocket', color: 'vi' });
-              S.pkt('webmail', 'rt_srv', { via: 'a_ws', color: 'vi', done: () => S.glow('rt_srv', 'glow') });
+              S.pkt(null, null, { via: 'a_ws', color: 'vi', label: '建立連線', done: () => sendMail(S, 'a_ws', 'vi', true) });
             }}
           ]
         },
@@ -472,12 +509,12 @@ JVBERi0xLjQK...
           ]
         },
         {
-          init: S => { S.unglow('ws'); drawStorageLayer(S, 50, 470, 880, 145, 's6'); S.arrow('e3', 'ws@b', 's6_grp@t:0.3', { label: '③ 同域直寫 / 查資料', color: 'cy' }); },
+          init: S => { S.unglow('ws'); drawStorageLayer(S, 50, 470, 880, 145, 's6'); S.arrow('e3', 'ws@b', 's6_grp@t:0.14', { label: '③ 同域直寫', color: 'cy', both: 1 }); },
           cues: [
             { on: '錯誤佇列', do: S => {
               queueBox(S, 'q_err', 370, 232, 230, 54, '錯誤佇列', 'bad');
-              S.arrow('e4b', 'ws@r:0.28', 'q_err@l', { label: '④b 驗證失敗', color: 'rd' });
-              S.pkt('ws', 'q_err', { via: 'e4b', color: 'rd', done: () => S.glow('q_err', 'glow-r') });
+              S.arrow('e4b', 'ws@r:0.28', 'q_err@l', { label: '④.b 驗證失敗', color: 'rd' });
+              sendMail(S, 'e4b', 'rd', false, () => S.glow('q_err', 'glow-r'));
             }}
           ]
         },
@@ -486,8 +523,8 @@ JVBERi0xLjQK...
           cues: [
             { on: '傳出佇列', do: S => {
               queueBox(S, 'q_out', 370, 322, 230, 54, '傳出佇列', '');
-              S.arrow('e4a', 'ws@r:0.65', 'q_out@l', { label: '④a 通過驗證', color: 'cy' });
-              S.pkt('ws', 'q_out', { via: 'e4a', color: 'cy', done: () => S.glow('q_out', 'glow') });
+              S.arrow('e4a', 'ws@r:0.65', 'q_out@l', { label: '④.a 通過驗證', color: 'cy' });
+              sendMail(S, 'e4a', 'cy', false, () => S.glow('q_out', 'glow'));
             }},
             { on: 'SMTP Worker', do: S => {
               S.unglow('q_out');
@@ -497,7 +534,7 @@ JVBERi0xLjQK...
               S.box('w_ret', 735, 254, 200, 48, { icon: 'clock', t: '重試（退避）', row: 1, k: 'svc' });
               S.box('w_smtp', 735, 322, 200, 56, { icon: 'server', t: 'SMTP 傳出', row: 1, k: 'vi' });
               S.arrow('e5', 'q_out@r', 'w_smtp@l', { label: '⑤ 拉取工作', color: 'cy' });
-              S.pkt('q_out', 'w_smtp', { via: 'e5', color: 'cy', done: () => S.glow('g_wrk', 'glow') });
+              sendMail(S, 'e5', 'cy', false, () => S.glow('g_wrk', 'glow'));
             }}
           ]
         },
@@ -506,99 +543,144 @@ JVBERi0xLjQK...
           cues: [
             { on: '已寄件', do: S => {
               S.arrow('e6', 'w_smtp@b', 's6_grp@t:0.78', { label: '⑥ 寫入 Sent', color: 'gr' });
-              S.pkt('w_smtp', 's6_grp', { via: 'e6', color: 'gr', done: () => S.glow('s6_meta', 'glow-g') });
+              sendMail(S, 'e6', 'gr', false, () => S.glow('s6_meta', 'glow-g'));
             }},
             { on: '外部 SMTP', do: S => {
               S.unglow('s6_meta');
               S.box('inet', 1055, 315, 175, 70, { icon: 'cloud', t: '網際網路', s: '收件方 SMTP', row: 1, k: 'ok' });
               S.arrow('e7', 'w_smtp@r', 'inet@l', { label: '⑦ 對外投遞', color: 'gr' });
-              S.pkt('w_smtp', 'inet', { via: 'e7', color: 'gr', done: () => S.glow('inet', 'glow-g') });
+              sendMail(S, 'e7', 'gr', false, () => S.glow('inet', 'glow-g'));
             }}
           ]
         },
         S => {
           S.glow(['q_out', 'g_wrk'], 'glow');
-          S.loop(['e1', 'e2', 'e4a', 'e5', 'e7'], { color: 'cy', every: 3200 });
+          sendMail(S, 'e4a', 'cy', false, () => sendMail(S, 'e5', 'cy', false, () => sendMail(S, 'e6', 'gr', false, () => sendMail(S, 'e7', 'gr'))));
           banner(S, 'bn', 955, 485, 275, '⚡ <b>傳出佇列解耦</b><br>HTTP 入口快速回應，SMTP Worker 獨立水平擴容！', 'ok');
         }
       ]
     },
 
-    /* ==================== 第 5 章：圖 8.7 郵件接收流程上半（步驟 ①~④） ==================== */
+    /* ==================== 第 5 章：圖 8.7 郵件接收流程，共用步驟 ① 到 ⑩ 的座標 ==================== */
     'receive-entry': {
       steps: [
-        S => {
-          S.box('in_mail', 55, 118, 150, 62, { icon: 'msg', t: '外站 Email', s: 'SMTP 送入', row: 1, k: 'core' });
-          S.box('lb', 55, 286, 150, 62, { icon: 'gate', t: '負載平衡器', s: 'SMTP 分流', row: 1, k: 'svc' });
-          grp(S, 'g_smtp', 275, 176, 200, 190, 'SMTP 接收入口', 'core');
-          S.box('pol', 293, 206, 164, 54, { icon: 'vpn', t: 'Email 接受策略', k: 'warn' });
-          S.box('smtp', 293, 286, 164, 62, { icon: 'server', t: 'SMTP 伺服器', k: 'vi' });
-
-          S.arrow('r1', 'in_mail@b', 'lb@t', { label: '①', color: 'cy' });
-          S.arrow('r2', 'lb@r', 'smtp@l', { label: '②', color: 'cy' });
-          S.arrow('rp', 'smtp@t', 'pol@b', { both: 1, color: 'am', dash: 1 });
-          S.pkt('in_mail', 'lb', { via: 'r1', color: 'cy', done: () => S.pkt('lb', 'smtp', { via: 'r2', color: 'cy' }) });
+        {
+          init: S => S.box('in_mail', 42, 112, 142, 64, { icon: 'msg', t: '外站郵件', s: 'SMTP', row: 1, k: 'core' }),
+          cues: [
+            { on: '負載平衡器', do: S => {
+              S.box('lb', 42, 286, 142, 66, { icon: 'gate', t: '負載平衡器', k: 'svc' });
+              S.arrow('r1', 'in_mail@b', 'lb@t', { label: '① SMTP', color: 'cy' });
+              sendMail(S, 'r1');
+            }},
+            { on: 'SMTP 伺服器', do: S => {
+              receivingServer(S);
+              S.arrow('r2', 'lb@r', 'smtp@l', { label: '②', color: 'cy' });
+              sendMail(S, 'r2');
+            }},
+            { on: '收件策略', do: S => S.glow('pol', 'glow-a') }
+          ]
+        },
+        {
+          init: S => { S.unglow('pol'); drawStorageLayer(S, 304, 456, 818, 126, 's7'); },
+          cues: [{ on: '物件儲存', do: S => {
+            S.arrow('r3', 'smtp@b', 's7_obj@t', { color: 'am', elbow: 'vhv', mid: 409, label: '③ 大附件', lpos: .68 });
+            sendMail(S, 'r3', 'am', false, () => S.glow('s7_obj', 'glow-a'));
+          }}]
+        },
+        {
+          init: S => S.unglow('s7_obj'),
+          cues: [{ on: '耐久佇列', do: S => {
+            incomingQueue(S);
+            S.arrow('r4', 'smtp@r', 'q_in@l', { label: '④', color: 'cy', ly: -18 });
+            sendMail(S, 'r4', 'cy', false, () => S.glow('q_in', 'glow'));
+          }}]
+        },
+        {
+          cues: [
+            { on: '回覆成功', do: S => {
+              S.unglow('q_in');
+              S.pkt(null, null, { via: 'r4', color: 'gr', label: '已保存', rev: true,
+                done: () => S.pkt(null, null, { via: 'r2', color: 'gr', rev: true,
+                  done: () => S.pkt(null, null, { via: 'r1', color: 'gr', label: '250 OK', rev: true }) }) });
+              banner(S, 'ack', 626, 198, 563, '補充｜入口確認附件和工作都已持久保存，再向外站回覆 250。', 'ok');
+            }}
+          ]
         },
         S => {
-          drawStorageLayer(S, 140, 455, 920, 145, 's7a');
-          S.arrow('r3', 'smtp@b', 's7a_obj@t', { label: '③ 大附件先存物件儲存（回傳引用）', color: 'am' });
-          S.pkt('smtp', 's7a_obj', { via: 'r3', color: 'am', done: () => S.glow('s7a_obj', 'glow-a') });
-        },
-        S => {
-          S.unglow('s7a_obj');
-          queueBox(S, 'q_in', 575, 286, 250, 62, 'Email 傳入佇列', '');
-          S.arrow('r4', 'smtp@r', 'q_in@l', { label: '④ 寫入耐久佇列', color: 'cy' });
-          S.pkt('smtp', 'q_in', { via: 'r4', color: 'cy', done: () => S.glow('q_in', 'glow') });
-        },
-        S => {
-          S.box('ack', 920, 278, 290, 78, { icon: 'check', t: '回覆遠端 250 OK', s: '確認佇列與附件皆已持久化才交接成功', row: 1, k: 'ok' });
-          S.arrow('r_ack', 'q_in@r', 'ack@l', { label: '耐久確認', color: 'gr' });
-          S.pkt('q_in', 'ack', { via: 'r_ack', color: 'gr' });
-        },
-        S => {
-          banner(S, 'bn', 140, 615, 920, '⚠️ 順序約束：先確認物件儲存持久保存 → 再寫入傳入佇列 → 最後才回 250 OK；重送必須冪等去重。', 'warn');
+          S.glow(['s7_obj', 'q_in'], 'glow-a');
+          S.set('ack', '若物件已寫入但工作尚未入列，待重試期間須保留附件。沒有有效引用後，才能安全回收。');
         }
       ]
     },
-
-    /* ==================== 第 5 章：圖 8.7 郵件接收流程下半（步驟 ⑤~⑩） ==================== */
     'receive-delivery': {
       steps: [
-        S => {
-          queueBox(S, 'q_in', 45, 296, 210, 60, 'Email 傳入佇列', '');
-          grp(S, 'g_proc', 325, 118, 230, 256, '郵件處理工作程序', 'core');
-          S.box('p_spam', 345, 146, 190, 50, { icon: 'vpn', t: '檢查垃圾郵件', row: 1, k: 'warn' });
-          S.box('p_vir', 345, 212, 190, 50, { icon: 'lock', t: '檢查病毒', row: 1, k: 'warn' });
-          S.box('proc', 345, 294, 190, 62, { icon: 'gear', t: '郵件處理', row: 1, k: 'vi' });
-
-          S.arrow('r5', 'q_in@r', 'proc@l', { label: '⑤ 拉取工作', color: 'cy' });
-          S.pkt('q_in', 'proc', { via: 'r5', color: 'cy', done: () => S.glow('g_proc', 'glow') });
+        {
+          init: S => receivedSoFar(S),
+          cues: [
+            { on: '收件 Worker', do: S => {
+              grp(S, 'g_proc', 617, 174, 213, 202, '郵件處理工作程序', 'core');
+              S.box('proc', 630, 286, 187, 66, { icon: 'gear', t: '收件 Worker', row: 1, k: 'vi' });
+              S.arrow('r5', 'q_in@r', 'proc@l', { label: '⑤', color: 'cy', ly: -18 });
+              sendMail(S, 'r5');
+            }},
+            { on: '垃圾郵件', do: S => {
+              S.box('p_spam', 630, 193, 187, 43, { t: '垃圾郵件分類', row: 1, k: 'warn' });
+              S.glow('p_spam', 'glow-a');
+            }},
+            { on: '病毒', do: S => {
+              S.unglow('p_spam');
+              S.box('p_vir', 630, 238, 187, 43, { t: '病毒與附件掃描', row: 1, k: 'warn' });
+              S.glow('p_vir', 'glow-a');
+            }}
+          ]
         },
-        S => {
-          S.unglow('g_proc');
-          drawStorageLayer(S, 140, 455, 940, 145, 's7b');
-          S.arrow('r6', 'proc@b', 's7b_grp@t:0.35', { label: '⑥ 寫入信箱、快取與附件', color: 'gr' });
-          S.pkt('proc', 's7b_grp', { via: 'r6', color: 'gr', done: () => S.glow('s7b_meta', 'glow-g') });
+        {
+          init: S => S.unglow('p_vir'),
+          cues: [{ on: '寫入郵件儲存系統', do: S => {
+            S.arrow('r6', 'proc@b', 's7_grp@t:0.51', { label: '⑥ 寫入信箱', color: 'gr' });
+            sendMail(S, 'r6', 'gr', false, () => S.glow('s7_meta', 'glow-g'));
+          }}]
         },
-        S => {
-          S.unglow('s7b_meta');
-          S.box('rt', 660, 294, 190, 62, { icon: 'coord', t: '即時伺服器', s: '檢查在線狀態', row: 1, k: 'vi' });
-          S.box('wm', 845, 118, 260, 68, { icon: 'cloud', t: 'Webmail', s: '收件者瀏覽器', row: 1, k: 'core' });
-
-          S.arrow('r7', 'proc@r', 'rt@l', { label: '⑦ 在線推送', color: 'vi' });
-          S.arrow('r8', 'rt@t', 'wm@b:0.3', { label: '⑧ WebSocket', color: 'vi' });
-          S.pkt('proc', 'rt', { via: 'r7', color: 'vi', done: () => S.pkt('rt', 'wm', { via: 'r8', color: 'vi' }) });
+        {
+          init: S => S.unglow('s7_meta'),
+          cues: [
+            { on: '即時伺服器', do: S => {
+              S.box('rt', 875, 286, 141, 66, { icon: 'coord', t: '即時伺服器', k: 'vi' });
+              S.arrow('r7', 'proc@r', 'rt@l', { label: '⑦', color: 'vi', ly: -18 });
+              sendMail(S, 'r7', 'vi');
+            }},
+            { on: 'WebSocket', do: S => {
+              receivingClient(S);
+              S.arrow('r8', 'rt@t', 'wm@b:0.2', { label: '⑧ WebSocket', color: 'vi' });
+              S.pkt(null, null, { via: 'r8', label: '新信通知', color: 'vi' });
+            }}
+          ]
         },
-        S => {
-          S.box('web', 1015, 294, 210, 62, { icon: 'server', t: 'Web 伺服器', s: '離線補抓入口', row: 1, k: 'svc' });
-          S.arrow('r9', 'wm@b:0.75', 'web@t', { label: '⑨ HTTPS (重連後)', color: 'cy' });
-          S.arrow('r10', 'web@b', 's7b_grp@t:0.85', { label: '⑩ 讀取新郵件', color: 'cy', both: 1 });
-          S.pkt('wm', 'web', { via: 'r9', color: 'cy', done: () => S.pkt('web', 's7b_grp', { via: 'r10', color: 'cy' }) });
+        {
+          cues: [
+            { on: 'HTTPS', do: S => {
+              S.box('web', 1057, 286, 166, 66, { icon: 'server', t: 'Web 伺服器', k: 'svc' });
+              S.arrow('r9', 'wm@b:0.8', 'web@t', { label: '⑨ HTTPS', color: 'cy', both: 1 });
+              S.pkt(null, null, { via: 'r9', color: 'cy', label: '差異游標' });
+            }},
+            { on: '從儲存層讀取', do: S => {
+              S.arrow('r10', 'web@b', 's7_grp@t:0.9', { label: '⑩ 讀信', color: 'cy', both: 1 });
+              S.pkt(null, null, { via: 'r10', color: 'cy', done: () =>
+                sendMail(S, 'r10', 'gr', true, () => sendMail(S, 'r9', 'gr', true)) });
+            }}
+          ]
         },
-        S => {
-          S.loop(['r5', 'r7', 'r8'], { color: 'vi', every: 2800 });
-          S.loop(['r9', 'r10'], { color: 'cy', every: 3100, delay: 900 });
-          banner(S, 'bn', 140, 615, 940, '✅ 通知與保存分離：即時推送掉線不怕漏信，重連後永遠能靠 ⑨→⑩ 從主儲存補齊差異。', 'ok');
+        {
+          cues: [
+            { on: '即時通知', do: S => { S.glow(['rt', 'wm'], 'glow-a'); S.pkt(null, null, { via: 'r8', label: '通知未達', color: 'am' }); }},
+            { on: '主資料', do: S => {
+              S.unglow(['rt', 'wm']);
+              S.pkt(null, null, { via: 'r9', color: 'cy', done: () =>
+                S.pkt(null, null, { via: 'r10', color: 'cy', done: () =>
+                  sendMail(S, 'r10', 'gr', true, () => sendMail(S, 'r9', 'gr', true)) }) });
+              S.glow('s7_meta', 'glow-g');
+            }}
+          ]
         }
       ]
     },

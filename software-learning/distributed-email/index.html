@@ -7,7 +7,7 @@
     <title>分散式 Email 服務｜互動動畫課程</title>
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="course-shell.css">
-    <link rel="stylesheet" href="full-course.css?v=offline-diagrams-1">
+    <link rel="stylesheet" href="full-course.css?v=fix-20261129g">
     <link rel="stylesheet" href="scene-practice.css?v=practice-20261129">
     <script defer src="stage.js"></script>
     <script defer src="lessons/00.js"></script>
@@ -17,18 +17,15 @@
     <script defer src="lessons/40.js"></script>
     <script defer src="lessons/50.js"></script>
     <script defer src="visuals.js"></script>
-    <script defer src="stage-scenes.js?v=offline-diagrams-1"></script>
-    <script defer src="stage-scenes-part2.js?v=offline-diagrams-1"></script>
-    <script defer src="stage-scenes-part3.js?v=offline-diagrams-1"></script>
+    <script defer src="stage-scenes.js?v=fix-20261129g"></script>
+    <script defer src="stage-scenes-part2.js?v=fix-20261129g"></script>
+    <script defer src="stage-scenes-part3.js?v=fix-20261129g"></script>
     <script defer src="full-timing.js?v=voices-20261129c"></script>
     <script defer src="practice.js?v=practice-20261129"></script>
     <script defer src="scene-practice.js?v=practice-20261129"></script>
     <script defer src="simulation.js?v=full-20261129b"></script>
     <script defer src="course-speech.js?v=stars-20261129"></script>
-    <link rel="stylesheet" href="email-concepts.css?v=offline-diagrams-1">
-    <script defer src="email-concepts.js?v=offline-diagrams-1"></script>
-    <script defer src="offline.js?v=offline-20261129a"></script>
-    <script defer src="full-player.js?v=fix-20261129f"></script>
+    <script defer src="full-player.js?v=fix-20261129g"></script>
 </head>
 <body>
     <div id="app">
@@ -42,17 +39,7 @@
             <button class="tbtn" id="bScript">📄 完整講稿</button>
         </div>
         <div id="main">
-            <div class="lesson-column">
-                <div id="viewport"><div id="stageWrap"><div id="stage" aria-label="郵件系統動畫舞台"></div></div></div>
-                <section class="concept-view" aria-label="當前名詞圖解">
-                    <div id="conceptDrawing"></div>
-                    <div class="concept-nav" role="group" aria-label="逐個圖解翻閱">
-                        <button id="prevConcept" type="button" title="上一個圖解" aria-label="上一個圖解">‹</button>
-                        <span id="conceptCount" aria-label="圖解進度"></span>
-                        <button id="nextConcept" type="button" title="下一個圖解" aria-label="下一個圖解">›</button>
-                    </div>
-                </section>
-            </div>
+            <div id="viewport"><div id="stageWrap"><div id="stage" aria-label="郵件系統動畫舞台"></div></div></div>
             <aside id="notes" aria-label="場景說明紀錄"></aside>
         </div>
         <div id="playbackNotice" role="status" hidden></div>
@@ -89,13 +76,11 @@
         <div class="go">
             <button id="goTTS">▶ 開始上課（中文語音旁白）</button>
             <button class="s" id="goMute">▶ 靜音播放（只看字幕）</button>
-            <button type="button" class="s" id="downloadOffline">下載離線課程（約 49 MB）</button>
             <button class="s" id="goBrowse">自己逐步翻閱</button>
             <button class="s" id="goResume" hidden>繼續上次進度</button>
             <a class="tbtn back" href="../system-design.html">← 回章節目錄</a>
         </div>
-        <p id="offlineStatus" role="status" aria-live="polite"></p>
-        <div class="hint">離線前請先下載課程。播放時圖解會隨旁白切換，也可按圖解兩側的箭頭自行翻閱。按「本節練習」就能動手做。空白鍵暫停或續播，← → 切換步驟。可點時間軸、章節選單或右側說明紀錄跳轉。</div>
+        <div class="hint">按「本節練習」就能動手做。空白鍵暫停或續播，← → 切換步驟。可點時間軸、章節選單或右側說明紀錄跳轉。</div>
     </div></div>
     <dialog id="scriptModal">
         <div class="inner">

@@ -69,6 +69,16 @@ function saveEmailProgress(update) {
     let wantsPlay = false;
     let labFinished = false;
     let animation = 0;
+    let textOnly = false;
+    let clockAt = 0;
+    const unavailableVoices = new Set();
+    const silentPlayback = () => audio.muted || textOnly;
+    function playbackNotice(message) {
+        const el = $('playbackNotice');
+        if (!el) return;
+        el.textContent = message;
+        el.hidden = !message;
+    }
 
     emailChapters.forEach((chapter, chapterIndex) => {
         chapter.start = flat.length;
@@ -90,7 +100,7 @@ function saveEmailProgress(update) {
         if (availableStars.has(selectedVoice)) return starTiming[chapter.id][selectedVoice];
         return times[selectedVoice] || times[defaultVoice];
     };
-    const browserVoice = () => audio.muted ? null : browserVoices.get(voice)?.voice;
+    const browserVoice = () => silentPlayback() ? null : browserVoices.get(voice)?.voice;
     const current = () => flat[index];
     function stepBounds(step) {
         const t = timingFor(step.chapter);
@@ -306,6 +316,13 @@ function saveEmailProgress(update) {
         shownConcept = next;
         const cue = concepts[next];
         window.EmailConceptArt.render($('conceptDrawing'), cue);
+        S.cam.querySelectorAll('.spoken-concept').forEach(el => el.classList.remove('spoken-concept'));
+        const term = (cue.term || '').trim().toLowerCase();
+        if (term.length >= 2) {
+            const labels = [...S.cam.querySelectorAll('.bt,.qt,.eh,.em-lsm-lbl,tbody td:first-child')];
+            const hit = labels.find(el => !el.closest('.gone') && el.textContent.toLowerCase().includes(term));
+            if (hit) (hit.closest('tr,.el') || hit).classList.add('spoken-concept');
+        }
         if ($('conceptCount')) $('conceptCount').textContent = (next + 1) + ' / ' + concepts.length;
         if ($('prevConcept')) $('prevConcept').disabled = !next && !index;
         if ($('nextConcept')) $('nextConcept').disabled = next + 1 === concepts.length && index + 1 === flat.length;
@@ -356,7 +373,10 @@ function saveEmailProgress(update) {
                 stage.classList.add('instant');
                 S.instant = true;
                 initBase();
-                for (let j = 0; j < k; j++) runStepEntry(custom.steps[j], true);
+                for (let j = 0; j < k; j++) {
+                    runStepEntry(custom.steps[j], true);
+                    clearBeats();
+                }
                 void stage.offsetWidth;
                 S.flush();
                 S.instant = false;
@@ -522,6 +542,20 @@ function saveEmailProgress(update) {
         transport();
         save();
     }
+    function continueWithoutVoice() {
+        unavailableVoices.add(voice);
+        const local = [...browserVoices].find(([key, item]) => item.voice.localService && !unavailableVoices.has(key));
+        const next = browserVoices.has(voice) && !unavailableVoices.has(defaultVoice) ? defaultVoice : local?.[0];
+        if (next) {
+            updateVoice(next);
+            playbackNotice('已接續使用' + (recordings[next] || browserVoices.get(next).label) + '。');
+            return;
+        }
+        textOnly = true;
+        const playing = wantsPlay;
+        selectStep(index, fraction, playing);
+        playbackNotice('這段語音目前無法使用。字幕與圖解可繼續播放，也可按 › 自行翻閱。');
+    }
     function speakStep(systemVoice) {
         const at = index;
         const [from, to] = stepBounds(current());
@@ -540,15 +574,23 @@ function saveEmailProgress(update) {
             report(checkpoint) {
                 if (!wantsPlay || at !== index) return;
                 if (checkpoint !== null) fraction = checkpoint;
-                pause();
-                $('caption').textContent = '瀏覽器語音暫時無法播放，可以再試一次或改選預錄語音。';
+                continueWithoutVoice();
             }
         });
         startAnimation();
     }
     function requestPlayback() {
         if (!wantsPlay) return;
+        if (silentPlayback()) {
+            clockAt = performance.now();
+            startAnimation();
+            return;
+        }
         const systemVoice = browserVoice();
+        if (systemVoice && !systemVoice.localService && !navigator.onLine) {
+            continueWithoutVoice();
+            return;
+        }
         if (systemVoice) {
             if (speech.position() === null) speakStep(systemVoice);
             return;
@@ -563,7 +605,7 @@ function saveEmailProgress(update) {
         });
     }
     function applySeek() {
-        if (browserVoice() || pendingSeek === null || audio.readyState < 1) return;
+        if (silentPlayback() || browserVoice() || pendingSeek === null || audio.readyState < 1) return;
         const target = pendingSeek;
         pendingSeek = null;
         if (Math.abs(audio.currentTime - target) > .005) audio.currentTime = target;
@@ -572,7 +614,7 @@ function saveEmailProgress(update) {
     function selectStep(next, progress = 0, autoplay = false) {
         if (!flat[next]) return;
         speech.stop();
-        if (browserVoice() || activeTrack !== timingFor(flat[next].chapter).media) audio.pause();
+        if (silentPlayback() || browserVoice() || activeTrack !== timingFor(flat[next].chapter).media) audio.pause();
         labFinished = false;
         wantsPlay = autoplay;
         const destination = timingFor(flat[next].chapter);
@@ -580,7 +622,7 @@ function saveEmailProgress(update) {
         showStep(next, progress);
         if (autoplay && chapterChanged && next === current().chapter.start)
             S.titleCard(current().chapter.no, current().chapter.title);
-        if (browserVoice()) {
+        if (silentPlayback() || browserVoice()) {
             pendingSeek = null;
             requestPlayback();
             transport();
@@ -636,7 +678,7 @@ function saveEmailProgress(update) {
             if (current().lab) S.$('ui_exercise')?.querySelector('button').focus({ preventScroll: true });
             return;
         }
-        if (!browserVoice() && flat[index + 1].chapter === current().chapter && !audio.ended) {
+        if (!silentPlayback() && !browserVoice() && flat[index + 1].chapter === current().chapter && !audio.ended) {
             showStep(index + 1, 0);
             save();
         } else {
@@ -645,6 +687,16 @@ function saveEmailProgress(update) {
     }
     function syncClock() {
         if (!wantsPlay) return;
+        if (silentPlayback()) {
+            const now = performance.now();
+            const [start, end] = stepBounds(current());
+            fraction = Math.min(1, fraction + (now - clockAt) * Number($('speed').value) / (1000 * (end - start)));
+            clockAt = now;
+            renderProgress();
+            if (fraction >= 1) moveAtEnd();
+            else if (now - lastSaved > 2500) save();
+            return;
+        }
         if (browserVoice()) {
             const spoken = speech.position();
             if (spoken === null) return;
@@ -663,7 +715,7 @@ function saveEmailProgress(update) {
     function tick() {
         animation = 0;
         syncClock();
-        if (wantsPlay && (browserVoice() || !audio.paused) && !animation) animation = requestAnimationFrame(tick);
+        if (wantsPlay && (silentPlayback() || browserVoice() || !audio.paused) && !animation) animation = requestAnimationFrame(tick);
     }
     function startAnimation() {
         if (!animation) animation = requestAnimationFrame(tick);
@@ -678,7 +730,7 @@ function saveEmailProgress(update) {
             selectStep(index === flat.length - 1 ? index : index + 1, 0, true);
             return;
         }
-        if (audio.error && !browserVoice()) {
+        if (audio.error && !silentPlayback() && !browserVoice()) {
             activeTrack = '';
             selectStep(index, fraction, true);
             return;
@@ -747,12 +799,13 @@ function saveEmailProgress(update) {
         S.st.style.transform = 'scale(' + k + ')';
     }
     function updateVoice(next) {
-        if (!hasVoice(next) || next === voice) return;
+        if (!hasVoice(next) || next === voice && !textOnly) return;
         pendingVoice = null;
         const playing = wantsPlay;
         if (browserVoice()) saveSpeechPosition();
         else syncClock();
         const restoreLab = labFinished;
+        textOnly = false;
         voice = next;
         $('voiceSel').value = voice;
         $('introVoice').value = voice;
@@ -785,7 +838,9 @@ function saveEmailProgress(update) {
             }
             if (!hasVoice(voice)) system.append(new Option('目前語音暫不可用', voice));
             const select = $(id);
-            select.replaceChildren(prerecorded, stars, alternate);
+            select.replaceChildren(prerecorded);
+            if (stars.childElementCount) select.append(stars);
+            select.append(alternate);
             if (system.childElementCount) select.append(system);
             select.value = voice;
         }
@@ -857,6 +912,8 @@ function saveEmailProgress(update) {
     ['voiceSel', 'introVoice'].forEach(id => {
         $(id).addEventListener('change', event => {
             pendingVoice = null;
+            unavailableVoices.clear();
+            playbackNotice('');
             updateVoice(event.target.value);
         });
     });
@@ -876,10 +933,8 @@ function saveEmailProgress(update) {
     audio.addEventListener('pause', transport);
     audio.addEventListener('ended', syncClock);
     audio.addEventListener('error', () => {
-        if (browserVoice() || !audio.getAttribute('src')) return;
-        wantsPlay = false;
-        transport();
-        $('caption').textContent = '音檔無法載入。可以切換另一種旁白，或從說明紀錄逐步查看。';
+        if (silentPlayback() || browserVoice() || !audio.getAttribute('src')) return;
+        continueWithoutVoice();
     });
     $('goTTS').onclick = () => start({ autoplay: true });
     $('goMute').onclick = () => start({ autoplay: true, muted: true });
@@ -888,8 +943,8 @@ function saveEmailProgress(update) {
     $('goResume').onclick = () => start({ autoplay: false, resume: true });
     $('chapSel').onchange = event => selectStep(emailChapters[Number(event.target.value)].start, 0, wantsPlay);
     $('bPlay').onclick = toggle;
-    $('prevConcept').onclick = () => seekConcept(-1);
-    $('nextConcept').onclick = () => seekConcept(1);
+    if ($('prevConcept')) $('prevConcept').onclick = () => seekConcept(-1);
+    if ($('nextConcept')) $('nextConcept').onclick = () => seekConcept(1);
     $('bPrev').onclick = () => selectStep(index - 1, 0, wantsPlay);
     $('bNext').onclick = () => selectStep(index + 1, 0, wantsPlay);
     $('bPrevS').onclick = () => {
@@ -905,17 +960,20 @@ function saveEmailProgress(update) {
         }
     };
     $('bTTS').onclick = () => {
-        const previouslySpeaking = Boolean(browserVoice());
+        const wasMuted = audio.muted;
         const playing = wantsPlay;
-        const finished = labFinished;
-        if (previouslySpeaking) saveSpeechPosition();
+        if (browserVoice()) saveSpeechPosition();
         else syncClock();
-        setMuted(!audio.muted);
-        if (previouslySpeaking !== Boolean(browserVoice())) {
-            selectStep(index, fraction, playing && !finished);
-            labFinished = finished;
-            save();
+        const finished = labFinished;
+        if (wasMuted || textOnly) {
+            textOnly = false;
+            unavailableVoices.clear();
+            playbackNotice('');
         }
+        setMuted(!wasMuted);
+        selectStep(index, fraction, playing && !finished);
+        labFinished = finished;
+        save();
     };
     $('bNotes').onclick = () => {
         const open = !$('notes').classList.toggle('hide');
@@ -943,7 +1001,8 @@ function saveEmailProgress(update) {
     $('workshopClose').onclick = () => $('workshop').close();
     document.addEventListener('keydown', event => {
         if (!$('intro').hidden || $('scriptModal').open || $('workshop').open ||
-            event.target.closest('button, a, input, textarea, select, summary, [contenteditable]')) return;
+            event.target.closest('input, textarea, select, [contenteditable]')) return;
+        if (event.code === 'Space' && event.target.closest('button, a, summary')) return;
         const handlers = { Space: toggle, ArrowLeft: () => $('bPrev').click(), ArrowRight: () => $('bNext').click() };
         if (handlers[event.code] && !event.repeat) {
             event.preventDefault();
